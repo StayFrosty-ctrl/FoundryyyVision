@@ -3,3 +3,5 @@
 !README.md
 !.gitignore
 !smoke.cjs
+!serve.py
+!integration.cjs

@@ -1,3 +1,18 @@
+# FoundryyyVision with local Ollama
+
+Install Python 3.10+ and Ollama. Start the Ollama desktop app or run `ollama serve` in another terminal. From this folder run
+
+```sh
+ollama pull qwen2.5vl:7b
+python3 serve.py
+```
+
+On Windows use `py serve.py`. Open http://127.0.0.1:8765 on the same machine. Choose a 12–30 second clip, click **Analyze with Qwen**, then enter a question and click **Ask Qwen**. Use **Search tags** for exact timestamp lookups or attached text. Refresh after installing the model. Stop the server with Ctrl+C.
+
+Each full three-second interval becomes a single JPEG grid of four ordered snapshots. Only those grids go to local Ollama during analysis. Brief actions may be missed. No audio processing. Qwen answers from at most 24 timeline entries near playback and your question. Review the timestamps against the footage. Treat all tags and answers as estimates. The app does not infer hidden text. Exported JSON includes model observations, so keep exports private.
+
+For the simulated Ollama integration test, use the fixture and prerequisites below, leave port 11434 free, start serve.py and run `node integration.cjs`.
+
 # Motion notebook
 
 Open index.html in a modern desktop browser with local file access. No server, account, GPU or network needed. Examples disappear on reload. Use only recordings you have permission to analyze.
@@ -21,7 +36,7 @@ node smoke.cjs
 
 ## Ask about a clip
 
-Without examples, Scan returns low, moderate or high motion using fixed thresholds. For activity guesses, teach the classifier first. Choose timestamps in the timeline to review. The local question box matches English keywords and timestamps against the current scan. It does not call an LLM or your home server.
+Without examples, Scan returns low, moderate or high motion using fixed thresholds. For activity guesses, teach the classifier first. Choose timestamps in the timeline to review. Search tags matches English keywords and timestamps against the current scan. It does not call an LLM or your home server.
 
 - "What happened at 00:09?" looks up the interval containing second nine.
 - "When was I typing?" lists matching intervals after calibration.

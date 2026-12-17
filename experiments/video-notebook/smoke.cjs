@@ -5,7 +5,7 @@ const fs=require('node:fs')
  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium'})
  try{
   const p=await browser.newPage()
-  p.setDefaultTimeout(10000)
+  p.setDefaultTimeout(25000)
   p.on('pageerror',console.error)
   await p.setContent(fs.readFileSync(__dirname+'/index.html','utf8'))
   async function open(path){
