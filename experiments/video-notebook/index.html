@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Motion notebook</title>
+<style>
+body{margin:5vh auto;padding:0 5%;max-width:950px;background:#10191d;color:#ebf3ee;font:16px/1.5 system-ui}
+small{color:#81ded0;font-weight:700;letter-spacing:2px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:6px 0}
+p{color:#bacacb;margin-top:4px}section{background:#1b292f;border-radius:18px;padding:20px;margin:18px 0}
+video{display:block;width:100%;max-height:42vh;background:#080f12;border-radius:10px;margin-top:15px}
+button,::file-selector-button{border:none;background:#a0edce;border-radius:8px;padding:11px 15px;font:inherit;font-weight:600;color:#102724;cursor:pointer;margin:4px}
+button:disabled{opacity:.45}button:hover{background:white}h2{font-size:19px;margin:0 0 8px}
+output{display:block;color:#a0edce;padding:10px 0}li{list-style:none;border-top:1px solid #41545c;padding:8px}ul{padding:0}
+textarea,#question{box-sizing:border-box;border:1px solid #51686e;background:#10191d;font:inherit;padding:12px;color:white;border-radius:8px;width:100%}
+form{display:flex;margin:16px 0 8px}#prompts button,li button{background:#30474d;color:#bcf4e4;font-size:14px}
+#answer{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer;color:#a0edce}
+</style>
+<small>LOCAL VIDEO LAB &nbsp; / &nbsp; 01</small>
+<h1>Motion notebook</h1>
+<p>Compare phone activity with your own examples. Video stays in this tab.</p>
+<section><h2>1 &nbsp; Open a recording</h2>
+<p>Use a steady shot with your hands and phone filling the frame. Keep the framing consistent across clips.</p>
+<input type=file accept="video/*" id=file aria-label="Recording">
+<video controls muted playsinline></video></section>
+<section><h2>2 &nbsp; Optional · Teach the classifier</h2>
+<p>Pause at the start of a clear three-second example. Click its label to sample the next three seconds. Add at least two separate examples per activity. You can switch files.</p>
+<div id=labels></div><button id=reset>Clear examples</button></section>
+<section><h2>3 &nbsp; Check a recording</h2>
+<p>Scan directly for motion levels, or open a fresh clip after teaching activity labels. The scan skips training intervals and any final fragment shorter than three seconds.</p>
+<button id=scan>Scan clip</button><button id=save disabled>Export JSON</button>
+<output aria-live=polite></output></section><section><h2>4 &nbsp; Ask about this clip</h2>
+<p>Answers use local tag searches and optional notes. Motion alone cannot tell you the words typed.</p>
+<details><summary>Attach text from your own editor</summary>
+<p>Paste one line per interval, e.g. <code>0-6 Meet at noon</code>. Times are seconds from the start. Notes stay in this tab and are excluded from exports.</p>
+<textarea id="notes" rows="4" autocomplete="off" aria-label="Timed notes"></textarea></details>
+<form><input id="question" required autocomplete="off" aria-label="Question" placeholder="What happened at 00:15?"><button>Ask</button></form>
+<div id="prompts"></div>
+<output id="answer" aria-live="polite"></output></section>
+<section><h2>Activity timeline</h2><p>Select a timestamp to review the footage.</p><ul></ul></section>
+
+<script>
+const el=s=>document.querySelector(s), v=el('video'), file=el('#file'), statusLine=el('output')
+const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true})
+canvas.width=96;canvas.height=72
+const names=['Holding still','Typing-like','Scrolling-like','Other movement']
+let examples=[], rows=[], source='', busy=false
+function refresh(){
+ document.querySelectorAll('#labels button').forEach((b,i)=>{
+  b.textContent=names[i]+' · '+examples.filter(e=>e.label===i).length
+ })
+ document.querySelectorAll('button,input').forEach(b=>b.disabled=busy)
+ el('#save').disabled=busy||!rows.length
+ v.controls=!busy
+}
+function clearResults(){el("#answer").textContent="";rows=[];el('ul').replaceChildren();statusLine.textContent='';refresh()}
+file.onchange=()=>{
+ if(!file.files.length)return
+ el("#notes").value="";el("#question").value="";URL.revokeObjectURL(source);source=URL.createObjectURL(file.files[0]);v.src=source;clearResults()
+}
+v.onerror=()=>statusLine.textContent='Cannot decode this clip. Try MP4 (H.264) or WebM.'
+function seek(time){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{v.onseeked=null;reject(Error('Video seek timed out. Try another encoding.'))},8000)
+  v.onseeked=()=>{clearTimeout(timer);v.onseeked=null;resolve()}
+  v.currentTime=time
+ })
+}
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length
+const spread=a=>Math.sqrt(avg(a.map(x=>(x-avg(a))**2)))
+async function features(start){
+ // Pool changes over the whole image. No coordinates or frames are saved.
+ let prev, motion=[], edges=[]
+ for(let i=0;i<30;i++){
+  await seek(start+(i+.5)/10)
+  ctx.drawImage(v,0,0,96,72)
+  const pixels=ctx.getImageData(0,0,96,72).data
+  const gray=new Float32Array(96*72)
+  let diff=0,count=0
+  for(let j=0;j<gray.length;j++){
+   gray[j]=(pixels[j*4]+2*pixels[j*4+1]+pixels[j*4+2])/4
+   if(prev){
+    const delta=Math.abs(gray[j]-prev[j])
+    diff+=Math.max(0,delta-5)
+    if(delta>20)count++
+   }
+  }
+  if(prev){motion.push(diff/gray.length);edges.push(100*count/gray.length)}
+  prev=gray
+ }
+ const changes=motion.slice(1).map((x,i)=>Math.abs(x-motion[i]))
+ return [avg(motion),spread(motion),Math.max(...motion),avg(edges),spread(edges),avg(changes)].map(Math.log1p)
+}
+const distance=(a,b)=>Math.sqrt(avg(a.map((x,i)=>(x-b[i])**2)))
+function predict(x){
+ const ranked=names.map((label,i)=>{
+  const d=examples.filter(e=>e.label===i).map(e=>distance(x,e.x)).sort((a,b)=>a-b)
+  return {label,d:d.length?avg(d.slice(0,2)):Infinity}
+ }).sort((a,b)=>a.d-b.d)
+ const [a,b]=ranked
+ return a.d>.45||a.d+.015>=.85*b.d?'Uncertain':a.label
+}
+const overlaps=t=>examples.some(e=>e.id===clipID()&&Math.abs(e.t-t)<3)
+function clipID(){const f=file.files[0];return [f.name,f.size,f.lastModified].join('/')}
+async function run(action){
+ if(busy)return
+ if(!Number.isFinite(v.duration)||v.duration<3){statusLine.textContent='Open a readable clip at least three seconds long.';return}
+ v.pause();busy=true;clearResults()
+ try{await action()}catch(error){clearResults();statusLine.textContent=error.message}
+ finally{busy=false;refresh()}
+}
+names.forEach((name,label)=>{
+ const b=document.createElement('button');el('#labels').append(b)
+ b.onclick=()=>run(async()=>{
+  const t=v.currentTime
+  if(t+3>v.duration||overlaps(t))throw Error('Choose three unused seconds before the end of the clip.')
+  statusLine.textContent='Sampling…'
+  const x=await features(t)
+  examples.push({id:clipID(),t,label,x})
+  v.currentTime=t+3
+  statusLine.textContent='Added '+name+' at '+t.toFixed(1)+' s'
+ })
+})
+el('#reset').onclick=()=>{examples=[];clearResults()}
+el('#scan').onclick=()=>run(async()=>{
+ const counts=names.map((_,i)=>examples.filter(e=>e.label===i).length).filter(Boolean)
+ if(counts.length && (counts.length<2||Math.min(...counts)<2))throw Error('Add two examples each for at least two activities. Every used label needs two examples.')
+ for(let t=0;t+3<=v.duration;t+=3){
+  if(overlaps(t))continue
+  statusLine.textContent='Scanning '+t+' / '+Math.floor(v.duration)+' s'
+  const x=await features(t)
+  const activity=examples.length?predict(x):x[0]<.15?'Low motion':x[0]<1?'Moderate motion':'High motion'
+  rows.push({start_s:t,end_s:t+3,activity})
+  const li=document.createElement('li')
+  const jump=document.createElement('button')
+  jump.textContent=stamp(t)+' – '+stamp(t+3)
+  jump.onclick=()=>{if(!busy){v.currentTime=t;v.scrollIntoView({block:'center'})}}
+  li.append(jump,'  '+activity)
+  el('ul').append(li)
+ }
+ statusLine.textContent=rows.length?rows.length+' intervals analyzed. Treat labels as guesses.':'No unused intervals. Open a fresh recording.'
+})
+el('#save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}))
+ a.download='activity.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+refresh()
+function stamp(t){
+ return [Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function answer(question){
+ const q=question.toLowerCase()
+ const time=q.match(/\b(\d+):([0-5]\d)\b/)
+ const seconds=q.match(/\b(\d+)\s*(?:s|sec|seconds?)\b/)
+ const t=time?Number(time[1])*60+Number(time[2]):seconds?Number(seconds[1]):null
+ if(t!==null && (!Number.isFinite(v.duration)||t>=v.duration))return 'Choose a time inside the loaded video.'
+ const wantsText=/\b(text|words?|message|transcript|notes?|wrote|write)\b|what (did i type|was i typing|am i typing|i typed|was typed)/.test(q)
+ if(wantsText){
+  const lines=el('#notes').value.trim()
+  if(!lines)return 'No text attached. Video motion cannot identify what you typed.'
+  const matches=[]
+  for(const line of lines.split(/\n+/)){
+   const m=line.trim().match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\s+(.+)$/)
+   if(!m||!(+m[1]<+m[2] && +m[2]<=v.duration))return 'Use start-end followed by text, with both times inside this clip.'
+   if(t===null||(+m[1]<=t&&t<+m[2]))matches.push(line)
+  }
+  return matches.length?'From your attached notes (seconds)\n'+matches.join('\n'):'No attached text covers that time.'
+ }
+ if(!rows.length)return 'Scan the video first.'
+ const filter=/typ/.test(q)?'Typing-like':/scroll/.test(q)?'Scrolling-like':/still|holding/.test(q)?'Holding still':null
+ if(!filter&&t===null&&!/summary|summarize|happen|activity|activities|tags/.test(q))return 'Ask about an activity, a timestamp, a summary or your attached text.'
+ const subset=rows.filter(r=>t===null||(r.start_s<=t&&t<r.end_s))
+ if(!subset.length)return 'That time was skipped or has not been analyzed.'
+ if(filter&&!examples.length)return 'Only motion levels are available. Label examples and scan again for activity guesses.'
+ const hits=subset.filter(r=>!filter||r.activity===filter)
+ if(!hits.length)return 'No matching tag in the analyzed intervals.'
+ const totals=new Map()
+ for(const r of hits)totals.set(r.activity,(totals.get(r.activity)||0)+r.end_s-r.start_s)
+ const summary=Array.from(totals,([tag,s])=>tag+' · '+s+' s').join('\n')
+ const times=hits.map(r=>stamp(r.start_s)+'–'+stamp(r.end_s)).join(', ')
+ return 'Estimated from video motion\n'+summary+(filter||t!==null?'\n'+times:'')
+}
+el('form').onsubmit=e=>{
+ e.preventDefault()
+ if(!busy)el('#answer').textContent=answer(el('#question').value)
+}
+for(const prompt of ['Summarize activity','When was I typing?','What did I type?']){
+ const button=document.createElement('button')
+ button.textContent=prompt
+ button.onclick=()=>{el('#question').value=prompt;el('form').requestSubmit()}
+ el('#prompts').append(button)
+}
+el('#notes').oninput=()=>el('#answer').textContent=''
+</script></html>
