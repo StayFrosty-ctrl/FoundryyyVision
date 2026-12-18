@@ -1,5 +1,7 @@
 # Scene log
 
+For the interactive demo, serve [web](web/README.md) and open the player. For the optional CUDA pipeline see the [GPU setup, training and evaluation report](benchmark/GPU.md). The private dashboard accepts hash-matched JSON reports. The instructions below cover the separate Ollama service.
+
 Local single-user experiment. Install Python 3.11 or 3.12, FFmpeg on PATH and Ollama. Start Ollama locally with cloud features disabled. From this directory run
 
 ```sh

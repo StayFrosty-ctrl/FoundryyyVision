@@ -89,7 +89,7 @@ def run(folder, model, *, metrics=None):
                                                {'type':'text','text':question}]}]
         prompt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = processor(text=[prompt],videos=[np.stack(frames)],do_sample_frames=False,
-                           video_metadata=[dict(fps=4,total_num_frames=len(frames),duration=len(frames)/4)],
+                           video_metadata=[dict(fps=4,frames_indices=list(range(len(frames))),total_num_frames=len(frames),duration=len(frames)/4)],
                            return_tensors='pt').to('cuda')
         with torch.inference_mode():
             tokens = net.generate(**inputs,max_new_tokens=160,do_sample=False)

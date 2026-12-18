@@ -31,7 +31,7 @@ studio=(()=>{
   currentRow=next
  }
  const color=e=>e.kind==='object'?'var(--gold)':e.marked?'var(--mint)':'var(--accent)'
- const label=e=>e.reviewedSample?'Qwen + human review':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
+ const label=e=>e.reviewedSample?'Qwen + human review':e.conflict?'Checks disagree · check contact':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
  let clearedAt=null,selected=null,tab='All',zoomed=false,marking=false,moments=[],signature='',active='',serial=0
  const dense=playbackTracks([],.1,sampleTracks.map((row,i)=>({t:i/10,boxes:row.map(([trackId,x,y,x2,y2,score])=>({trackId,x,y,x2,y2,score,label:'person'}))})))
  let playbackTime=0,linked=null,previousCache=null

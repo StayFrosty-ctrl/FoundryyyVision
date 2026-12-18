@@ -3,15 +3,17 @@ function pairEvents(report,hash,duration){
  if(!Number.isFinite(duration)||!Number.isFinite(report.duration)||Math.abs(report.duration-duration)>.3||
     report.video_sha256!==hash||report.schema!=='pair-review-v1'||
     !Array.isArray(report.candidates)||report.candidates.length>10000)throw Error('Report mismatch')
- return report.candidates.filter(r=>r.answer==='handshake').map(({t,x,y,scale,pair,checks},index)=>{
+ return report.candidates.filter(r=>r.answer==='handshake'||r.review_contact===true).map(({t,x,y,scale,pair,checks,answer,secondary},index)=>{
+  const conflict=answer!=='handshake'
+  if(conflict&&(!Array.isArray(secondary)||secondary.length!==3||!secondary.every(v=>v==='A')))throw Error('Missing secondary evidence')
   if(![t,x,y,scale].every(Number.isFinite)||t<0||t>duration||x<0||x>1||y<0||y>1||scale<=0||scale>1)throw Error('Bad candidate')
   if(pair!==undefined&&(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||
     !pair.every(id=>Number.isSafeInteger(id)&&id>=0)))throw Error('Invalid pair')
   if(checks!==undefined&&(!Array.isArray(checks)||checks.length!==3||
     !checks.every(v=>['A','B','C','D','?'].includes(v))))throw Error('Invalid cross-check')
   const votes=checks?.filter(v=>v==='A').length
-  return {t,pair,votes,start:Math.max(0,t-1.5),end:Math.min(t+1.5,duration),x,y,scale,
-   id:'gpu-'+index+'-'+t,kind:'handshake',title:votes<2?'Unclear contact':'Possible handshake',source:'Pair review',verified:false}
+  return {t,pair,votes,conflict,start:Math.max(0,t-1.5),end:Math.min(t+1.5,duration),x,y,scale,
+   id:'gpu-'+index+'-'+t,kind:'handshake',title:conflict||votes<2?'Unclear contact':'Possible handshake',source:'Pair review',verified:false}
  })
 }
 if(typeof module!=='undefined')module.exports=pairEvents

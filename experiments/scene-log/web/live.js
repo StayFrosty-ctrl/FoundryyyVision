@@ -67,9 +67,9 @@ function currentBrief(){
  }
  result.pairReview=gpuEvents.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
  result.evidence=[...(result.evidence||[]),...gpuEvents.filter(e=>e.kind==='transferReview'&&!decisions.has(reviewKey(e)))]
- const likely=result.pairReview.filter(e=>!(e.votes<2))
+ const likely=result.pairReview.filter(e=>!e.conflict&&!(e.votes<2))
  if(likely.length)result.summary+=' Possible handshake near '+time(likely[0].t)+'. Review the highlighted pair.'
- if(likely.length<result.pairReview.length)result.summary+=' Other contact is unclear and remains in the review queue.'
+ if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
  const transfer=result.evidence?.find(e=>e.kind==='transferReview')
  if(transfer)result.summary+=' Review a possible change of holder for '+transfer.label+' at '+transfer.t.toFixed(1)+'s. Transfer unverified.'
  return result
@@ -303,7 +303,7 @@ $('pairFile').onchange=async event=>{
   gpuTracks=linked.length?playbackTracks([],.25,linked):null
   gpuEvents=[...matches,...changes].sort((a,b)=>a.t-b.t)
   paint()
-  const unclear=matches.filter(e=>e.votes<2).length
+  const unclear=matches.filter(e=>e.conflict||e.votes<2).length
   say('pairNote',(matches.length-unclear)+' possible handshakes · '+unclear+' unclear contacts · '+changes.length+' changes of holder to review.')
   dirty=true;report();if(gpuEvents.length)studio.query(gpuEvents[0].t)
  }catch{say('pairNote','Could not match the GPU report to this video.')}
@@ -454,8 +454,8 @@ function updateChapters(summary){
   response={answer:e?'Possible change of holder for '+e.label+' near '+time(e.t)+'. Check who held it before and after. Transfer unverified.':'No tracked change of holder flagged. Occlusion or missed objects can hide a transfer.',t:e?.t}
  }
  if(/hand.?shak|shook hands/.test(asked)&&summary.pairReview?.length){
-  const e=summary.pairReview.find(hit=>!(hit.votes<2))||summary.pairReview[0]
-  response={answer:(e.votes<2?'No consistent handshake evidence. Check unclear contact near ':'Possible handshake near ')+time(e.t)+'. Review the pair to verify contact.',t:e.t}
+  const e=summary.pairReview.find(hit=>!hit.conflict&&!(hit.votes<2))||summary.pairReview[0]
+  response={answer:(e.conflict||e.votes<2?'No consistent handshake evidence. Check unclear contact near ':'Possible handshake near ')+time(e.t)+'. Review the pair to verify contact.',t:e.t}
  }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
