@@ -62,6 +62,7 @@ function render(){
  $('summary').innerHTML='<strong>'+verified+' confirmed · '+(found.length-verified)+' unverified</strong> '+unit+
    ' &nbsp; / &nbsp; '+unresolved+' unresolved windows'+
    '<div class="muted">'+(found.length?esc([...counts].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>k+' × '+n).join(' · ')):'No matching event recorded. Gaps and missed detections are possible.')+'</div>'
+ if(/what happened|summar|tell me about/i.test(question))$('summary').textContent=History.brief(found)+' · '+unresolved+' unresolved windows'
  const events=found.slice().sort((a,b)=>b.at-a.at)
  $('answers').innerHTML=events.slice(0,8).map(e=>'<article><small>'+esc(e.camera)+' · '+(e.camera==='Campus crossing'&&e.at<100?e.at+'s':date(e.at))+
    (e.arrival?' → '+date(e.arrival):'')+' · '+e.state+'</small><div>'+esc(e.detail||human(e))+

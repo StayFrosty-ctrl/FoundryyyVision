@@ -25,3 +25,4 @@ assert.match(ask([windowAt(10,'moved',{asset:'Bin A',from:'porch',to:'curb'})],'
 assert.equal(ask([windowAt(10,'exchange',{object:'person'})],'Did somebody exchange something?').length,1)
 assert.equal(ask([windowAt(10,'walked',{object:'person',detail:'Walked beside a car'})],'People walking next to the car').length,1)
 console.log('Event history checks passed')
+assert.match(require('./history.js').brief(search(bins,'Tell me what happened')),/Bin relocated/)

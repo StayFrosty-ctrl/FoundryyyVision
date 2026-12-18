@@ -54,6 +54,7 @@ function render(){
  const n=matches.filter(e=>e.state==='Confirmed').length
  const pending=input.filter(r=>['Analyzing','Queued','Model error'].includes(r.state)&&r.at>=f.from&&r.at<=f.to).length
  text('report',matches.length?n+' confirmed · '+(matches.length-n)+' unverified '+(f.returns?'return pairs':f.location?'location histories':'events')+'   /   '+pending+' unresolved windows':'No matching events recorded yet. '+pending+' windows unresolved.')
+ if(/what happened|summar|tell me about/i.test(q))text('report',History.brief(matches)+' · '+pending+' unresolved windows')
  brief=matches
  text('count',shown.length+' windows')
  text('foot','Each range opens four snapshots. Scores refer to objects only.')

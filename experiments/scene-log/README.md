@@ -40,3 +40,7 @@ Run `python check.py` or `python check.py /path/to/video.mp4` for synthetic chec
 ## Checks
 
 Run `node test-history.cjs` for event merging, time ranges, handoffs, direction and asset matching on constructed records. Run `python check.py` for motion and classifier tests. Neither test establishes accuracy on field recordings.
+
+## Browser edition and research
+
+The [browser edition](web/README.md) includes local video selection, on-device detection, time-specific questions, whole-video summaries, a layered timeline and highlight replay. It runs separately from this Python service. The [early warning study](benchmark/README.md) records the limits of a simple pre-event baseline.

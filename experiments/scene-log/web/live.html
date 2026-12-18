@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FoundryyyVision · Live tags</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101213;color:#f3f5f3;font:14px/1.48 Inter,system-ui,sans-serif;--green:#c1f871;--line:#303436;--dim:#a2aaad}
+header{border-bottom:1px solid var(--line);background:#141617}nav,main{max-width:1510px;margin:auto;padding:0 4%}nav,.row,.wrap,.between,.brand,button,a{display:flex;align-items:center;gap:10px}.between,nav{justify-content:space-between}nav{min-height:74px}.wrap{flex-wrap:wrap}.brand{font-weight:700;letter-spacing:-.8px;font-size:20px}.brand svg{width:35px;height:35px}.brand span{color:var(--green)}a{color:inherit;text-decoration:none}button,a,input,select{font:inherit;color:inherit}button,.btn,select,input{cursor:pointer;background:#212526;border:1px solid #383d3e;border-radius:9px;padding:10px 15px;font-weight:530}button:hover,.btn:hover,select:hover{border-color:var(--green)}.cta,.active{color:#142006;background:var(--green);border-color:var(--green)}.cta{font-weight:650}input{flex:1;min-width:180px;cursor:text}main{padding-top:30px;padding-bottom:70px}small,.dim{color:var(--dim)}small{font-size:12px}.mono,.kicker,time{font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}.kicker{font-size:11px;letter-spacing:1.5px;color:var(--green);text-transform:uppercase}h1,h2,p{margin:0}h1{letter-spacing:-1.7px;font-weight:570;font-size:clamp(28px,3vw,40px)}h2{font-size:17px;letter-spacing:-.4px;font-weight:600}h3{font-size:16px;margin:7px 0}.search{margin:20px 0 12px;display:flex;gap:9px;flex-wrap:wrap}.search input{background:#191c1d;padding:14px 18px}.grid{margin-top:20px;display:grid;grid-template-columns:minmax(0,1.97fr) minmax(320px,1fr);gap:20px}section{border:1px solid var(--line);background:#191c1d;border-radius:16px;overflow:hidden;min-width:0}.pad{padding:18px 21px}.top{padding:15px 19px;border-bottom:1px solid var(--line)}.lights{width:7px;height:7px;background:var(--green);box-shadow:0 0 0 4px #b2ef6720;border-radius:50%}.pill{border-radius:6px;padding:4px 8px;font-size:12px;color:var(--green);background:#b1ed7015}#photo{aspect-ratio:16/9;position:relative;background:#080909 center/200% 200% no-repeat;overflow:hidden}
+#photo:after{content:'';position:absolute;inset:0;background:linear-gradient(#0005,transparent 21%,transparent 78%,#0008);pointer-events:none}
+#photo .mono{position:absolute;z-index:3;left:16px;bottom:14px;color:white;background:#090a0bc7;padding:5px 10px;border-radius:5px}
+.box{position:absolute;border:1.5px solid var(--c);box-shadow:0 0 0 1px #1115;background:#c5ff720b;z-index:1}.box span{position:absolute;left:-1px;top:-17px;color:#0a1b17;font:bold 10px monospace;background:var(--c);padding:2px 4px;white-space:nowrap}
+#toggle{font-size:12px;padding:6px 11px}.film{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:15px}.film button,.thumb{position:relative;aspect-ratio:16/9;background-color:black;background-size:200% 200%;border-radius:7px;border:2px solid transparent;overflow:hidden}.film .on{border-color:var(--green)}time{font-size:11px;background:#101213da;padding:2px 5px;border-radius:3px;position:absolute;bottom:4px;right:4px}
+#feed{max-height:550px;overflow:auto}#feed button{width:100%;border:none;border-radius:0;border-bottom:1px solid var(--line);padding:18px;text-align:left;background:none;gap:14px}#feed button:hover,#feed .selected{background:#c1f8710c;box-shadow:inset 3px 0 var(--green)}.thumb{width:27%;flex-shrink:0}.line{font-size:13px;line-height:1.5;font-weight:450;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.over{font-size:11px;color:var(--green);font-family:monospace;margin-bottom:5px}.info{border-top:1px solid var(--line);padding:16px 20px}.info p{font-size:15px}.info a{color:var(--green);font-size:13px;white-space:nowrap}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}.steps div{padding:19px;background:#191c1d}.steps p{font-size:13px;color:var(--dim)}#pipeline{margin-top:20px}#report{color:#c4cace}#report strong{color:var(--green)}.links a{color:#bec4c4;margin:0 12px}.links a:hover{color:white}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.links{display:none}#feed{max-height:410px}.thumb{max-width:100px}.steps{grid-template-columns:1fr 1fr}.grid section{min-width:0}}
+@media(max-width:620px){nav{min-height:64px}.brand{font-size:17px}.brand svg{width:26px}.cta{font-size:12px;padding:9px}.search input{flex-basis:100%}.search select{max-width:47%;padding:9px}.grid{gap:12px}.top,.pad,.info,.steps div{padding:12px}#model{display:none}main{padding-top:19px}.box span{font-size:8px;top:-13px;padding:1px}.film{padding:8px;gap:5px}time{font-size:9px}.info .between{flex-wrap:wrap}#photo .mono{font-size:10px;bottom:5px;left:6px}h2{font-size:15px}}
+#ribbon{display:block;width:100%;height:66px;cursor:crosshair;border-radius:6px;background:#101417}
+#needle{width:2px;height:100%;position:absolute;top:0;left:0;background:white;pointer-events:none;box-shadow:0 0 6px #fff7}
+.legend{font:11px ui-monospace,monospace;letter-spacing:.3px;gap:14px;margin:12px 0 8px}
+#markers button{font-size:12px;color:var(--green);padding:5px 9px}#markers{margin-top:12px}
+#tags{font:13px ui-monospace,monospace;color:#b6ee74}
+#answer:not(:empty){padding:12px;background:#242c23;border-radius:10px;border-left:3px solid var(--green)}
+#timeline button{border-left:2px solid #353c40;padding:14px 20px}#timeline button.warn{border-left-color:#ffcf74}
+#load{color:#adb8bb}#timeline{padding:0 15px 10px}#brief{letter-spacing:-.2px}
+[hidden]{display:none!important}
+#chapters{padding:4px 18px 12px}#chapters button{width:100%;text-align:left;background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0}
+#chapters button:hover{color:var(--green)}#chapters small{display:block;font-weight:400;margin-top:2px}
+#chapters span{padding:6px;border-radius:6px;background:#2b3723;color:var(--green)}
+#reel{background:#c1f871;color:#15210e;font-weight:650;font-size:13px}
+#provenance{display:block;margin-top:12px}#queryJump{color:var(--green);margin:9px 0}
+</style>
+<header><nav>
+<div class=brand><svg viewBox="0 0 40 40" fill="none" stroke="#c1f871" stroke-width="3"><path d="M3 15V4h11m12 0h11v11m0 10v11H26M14 36H3V25"/><path d="M9 20l11-8 11 8-11 8z"/><circle cx="20" cy="20" r="3" fill="#c1f871"/></svg><div>Foundryyy<span>Vision</span></div></div>
+<div class="row links"><a href="./">Scene explorer</a></div>
+<a class=btn href="./">← Dashboard</a></nav></header>
+<style>
+#stage{position:relative;background:#050606;overflow:hidden}
+video{display:block;width:100%;max-height:58vh;object-fit:contain}
+#layer{position:absolute;touch-action:none;overflow:hidden;pointer-events:none}
+#layer.draw{pointer-events:auto;cursor:crosshair}
+#layer .box span{font-size:11px}
+.zone{position:absolute;background:#f8c96722;border:2px dashed #ffcf74}
+#timeline{max-height:510px;overflow:auto}
+#timeline button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+#timeline button:hover{background:#242d24}
+#timeline button span{display:block;margin-top:4px}
+#seek{width:100%;accent-color:var(--green);padding:0;margin:6px 0 12px;min-width:0}
+.pad p{margin:9px 0}.warn{color:#ffcf74}#brief{font-size:16px;line-height:1.55}
+#file{display:none}.pad button,.pad select{padding:8px 11px}
+#threshold{min-width:0;width:80px;padding:7px}
+#load{font-size:14px;margin-top:9px}
+button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
+@media(max-width:650px){.row.links{display:none}input,select{font-size:16px}#stage{min-height:0}.box span{font-size:9px!important}}
+#ribbon{display:block;width:100%;height:66px;cursor:crosshair;border-radius:6px;background:#101417}
+#needle{width:2px;height:100%;position:absolute;top:0;left:0;background:white;pointer-events:none;box-shadow:0 0 6px #fff7}
+.legend{font:11px ui-monospace,monospace;letter-spacing:.3px;gap:14px;margin:12px 0 8px}
+#markers button{font-size:12px;color:var(--green);padding:5px 9px}#markers{margin-top:12px}
+#tags{font:13px ui-monospace,monospace;color:#b6ee74}
+#answer:not(:empty){padding:12px;background:#242c23;border-radius:10px;border-left:3px solid var(--green)}
+#timeline button{border-left:2px solid #353c40;padding:14px 20px}#timeline button.warn{border-left-color:#ffcf74}
+#load{color:#adb8bb}#timeline{padding:0 15px 10px}#brief{letter-spacing:-.2px}
+</style>
+<main>
+<div class="between wrap"><div><div class=kicker>On-device analysis</div><h1>Live tags</h1></div>
+<div class=wrap><button id=sample>Sample</button><button class=cta id=choose>＋ Choose video</button><input id=file type=file accept="video/*"></div></div>
+<p id=load role=status>Loading NanoDet… Your video stays in this tab.</p>
+<div class=grid>
+<section>
+<div class="top between wrap"><h2 id=name>Campus crossing · 20s</h2><div class=wrap><select id=layerSelect aria-label="Detection overlay"><option value=all>All objects</option><option value=person>People</option><option value=vehicle>Vehicles</option></select><button id=show class=active>Boxes on</button></div></div>
+<div id=stage><video id=v muted playsinline preload=auto src="sample.mp4"></video><div id=layer></div></div>
+<div class=pad>
+<div class="wrap legend"><span style="color:#b6ee74">▮ People</span><span style="color:#71d7fd">▮ Vehicles</span><span class=dim>▂ Sampled</span><span class=warn>▬ Watch area</span><span style="color:#c39dfc">▏ View change</span></div>
+<div style="position:relative"><canvas id=ribbon aria-label="Activity timeline. Use the slider below to seek."></canvas><i id=needle></i></div>
+<input type=range min=0 max=20 step=.01 value=0 id=seek aria-label="Video position">
+<div class="between wrap"><div class=wrap><button class=cta id=play>▶ Play</button><span class=mono id=stamp>00:00</span><select aria-label="Speed" id=speed><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<small id=rate>Waiting for frames</small></div>
+<div class=wrap style="margin-top:12px"><button id=full disabled>Scan full video</button><small id=progress>Two samples per second</small></div><progress style="width:100%;accent-color:var(--green)" hidden id=meter></progress>
+<small id=provenance>Precomputed sample · NanoDet at 2 Hz</small><p class=wrap id=tags></p>
+</div>
+<div class="info"><div class="between wrap"><h2>Watch area</h2><button id=clear>Clear zone</button></div>
+<p class=dim id=hint>Draw a rectangle on a steady view. Flag repeated detections inside it.</p>
+<div class=wrap style="margin:12px 0"><button id=draw>Draw zone</button>
+<select aria-label="Object type" id=kind><option value=person>Person</option><option value=vehicle>Vehicle</option><option value=any>Any label</option></select>
+<label>At least <input id=threshold aria-label="Seconds in zone" type=number min=0 max=600 value=2> sec</label></div>
+<small>Checks the bottom center of each box. Different people can contribute to the same interval. A flag indicates presence only.</small></div>
+</section>
+<section><div class=pad><div class=kicker>Video brief</div><p id=brief>Play the video to build a summary.</p>
+<small id=stats>Only sampled frames are analyzed.</small>
+<div class=wrap id=markers></div><small>Ask about the peak, a pause, vehicles or a time like 00:13.</small><form id=ask style="display:flex;gap:6px;margin-top:16px"><input id=question placeholder="Tell me what happened" style="width:100%;min-width:0;" aria-label="Ask about the video"><button class=cta>Ask</button></form>
+<p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button><small>Movement estimates assume a steady camera. No verified conduct or visitor identity.</small></div>
+<div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>
+<div id=chapters></div>
+<div class="top between"><h2>Review queue</h2><select id=filter aria-label="Filter"><option value=all>All events</option><option value=alerts>Zone flags</option><option value=changes>View changes</option></select></div>
+<div id=timeline></div>
+<div class="info wrap"><button id=save>Export JSON</button><button id=reset>Reset log</button></div></section>
+</div>
+<div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
+</main>
+<script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>

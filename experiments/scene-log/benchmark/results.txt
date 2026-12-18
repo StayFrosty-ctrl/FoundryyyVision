@@ -1,0 +1,10 @@
+training 162 75
+n, positives 102 39 auc 0.673992673992674 95% bootstrap [0.56330495 0.77783015] correlation 0.2728413367723192 brier 0.2220464502518519 constant 0.24265714516259185
+at 0.5 TP FP TN FN 24 23 40 15
+calibration n, mean score, observed 34 0.23721940163197447 0.20588235294117646
+calibration n, mean score, observed 62 0.5209142176599147 0.46774193548387094
+calibration n, mean score, observed 6 0.6513225403917173 0.5
+theft-related versus ordinary, same fitted model
+n, positives 72 9 auc 0.6860670194003528 95% bootstrap [0.49551723 0.86296728] correlation 0.20566736241329686 brier 0.19755294388426492 constant 0.22359396433470508
+at 0.5 TP FP TN FN 5 23 40 4
+paired n, near scores higher, mean delta, median 26 14 -0.027674101051230575 0.0006901902909903224

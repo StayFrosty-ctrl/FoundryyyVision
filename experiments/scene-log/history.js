@@ -115,6 +115,20 @@ const History = (() => {
     return matches.filter(e=>(!f.action || e.action===f.action ||
       (f.action==='walked' && /walk/i.test(e.detail))) && (!f.direction || f.direction===e.direction))
   }
-  return {build,search,parse}
+  function brief(events){
+    if(!events.length)return 'No matching events recorded. Check unprocessed windows.'
+    const groups=new Map()
+    for(const e of events){
+      const key=[e.camera,e.object,e.action,e.direction,e.state].join('|')
+      if(!groups.has(key))groups.set(key,{e,count:0})
+      groups.get(key).count++
+    }
+    const priority=e=>['exchange','departed','arrived','moved','opened','closed'].includes(e.action)?1:0
+    return [...groups.values()].sort((a,b)=>priority(b.e)-priority(a.e)||b.count-a.count)
+      .slice(0,4).sort((a,b)=>a.e.at-b.e.at)
+      .map(({e,count})=>[e.state==='Confirmed'?'':'Unverified ·',e.camera+' ·',
+        e.detail||[e.object,e.action].join(' '),count>1?'('+count+' logged events of this type)':''].filter(Boolean).join(' ')).join(' ')
+  }
+  return {build,search,parse,brief}
 })()
 if(typeof module!=='undefined')module.exports=History

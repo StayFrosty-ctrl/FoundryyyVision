@@ -1,0 +1,20 @@
+# God’s Eye View data boundaries
+
+**Decision:** keep the video dashboard independent. Adapt the timeline, layer controls and source labels as interface ideas. Do not embed the external application, import its server or give it access to the recording store.
+
+This was a static, targeted review of [bilawalsidhu/gods-eye-view at 47c73bb](https://github.com/bilawalsidhu/gods-eye-view/tree/47c73bb9cac372f92a3ffd71149a36dd190d74e7). Paths and line numbers below refer to that snapshot. No project code was run and no credentials, devices or external services were connected to it. The examined paths show intentional integrations documented by the maintainers. I found no direct evidence of a hidden collection mechanism in those paths. That does not establish the safety of the entire project, third-party packages, provider behavior, binaries, other releases or later changes.
+
+| Boundary | Evidence in the snapshot | Consequence for a private video system |
+|---|---|---|
+| Account credentials | `server/providers/openai/codex-auth.js:17–20,72–104,141–173`, `server/providers/openai/realtime.js:33–38,78,104,206`, `SECURITY.md:94` | Optional OAuth can read local Codex login state and support an interactive sign-in. Loopback checks reduce exposure but local programs remain inside the trust boundary. Never mount the user’s home, keychain or provider settings into an evaluation environment. |
+| Voice and imagery | `src/voice/realtimeConnection.js:122`, `src/voice/realtimeViewport.js:18–49,459–475,606–615` | Voice mode can acquire microphone input and send eligible viewport JPEGs as model context. These are application viewport captures, not proof of arbitrary camera access. Keep the recording canvas and microphone outside all third-party panels and assistants. |
+| Text and session metadata | `server/providers/openai/hud-summary.js:109–142`, `server/providers/openai/chat.js:135`, `server/providers/gemini/chat.js:111`, `server/providers/openai/debug-log.js:27–70,79–107,133–144` | Configured routes can transmit summaries or conversations externally. The debug handler filters selected fields by default and can persist logs. Do not send private event text to these routes. Keep logs minimal and establish deletion periods. |
+| Browser and map providers | `build/vite.js:50–59,231–258,262–281` | Localhost and file deny rules are useful safeguards. Browser-exposed provider tokens, external scripts and broad HTTPS and WebSocket permissions suit a public globe, but would widen a private video app’s data boundary. A policy permitting an origin does not prove a request was made. |
+| Private networks and automation | `server/providers/local-receivers.js:10–34`, `SECURITY.md:96–104,133–140` | Optional operator-configured receiver feeds can reach private addresses. MCP and network sharing introduce additional callers. Keep these features disconnected from camera networks. |
+
+## Controls for this project
+
+1. Serve the player, worker, detector and model from the same trusted origin. Keep the live playback data flow to local file → decoded pixels → browser worker → timestamped detections. Do not attach account tokens, GPS coordinates, audio or raw frames to an external lookup.
+2. Treat an uploaded cloud recording as a separate workflow with separate consent and retention. A local inference engine on a cloud VM still processes footage on that VM.
+3. If future public-data context is needed, ingest a narrow, typed set of data through an isolated read-only adapter. Restrict destinations, bound sizes and timeouts, block redirects and access to private networks, and record source, age and confidence. Never interpret data as instructions.
+4. Before enabling a new integration, exercise the exact pinned build in an ephemeral sandbox with no secrets, no personal clips, no camera access and outbound traffic blocked. Capture attempted destinations, inspect persistence and confirm behavior after permissions are denied. Repeat after dependency, build or upstream changes. This dynamic verification remains outstanding.

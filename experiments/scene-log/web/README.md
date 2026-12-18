@@ -1,0 +1,7 @@
+# Browser edition
+
+Serve this folder as static files over HTTPS or use `python -m http.server 8780 --bind 127.0.0.1` here and visit http://127.0.0.1:8780. Open Live tags, select a supported video, then choose Scan full video or ask "Tell me what happened". Files and session results are held by the browser. Export before refreshing. Run `node summary-test.cjs` to check the timeline logic.
+
+The dashboard has a reviewed 79.5 second OpenCV sample. The player includes the first 20 seconds with cached results for fast startup. Actual playback updates detections. Browser results use NanoDet, short path matching and fixed English templates. No identity matching, general chat model, reliable contact recognition or prediction of intent. Fast camera movement invalidates pause estimates. A full scan attempts two samples per second, which can miss brief actions. Long clips can be slow and memory intensive. Keep the tab visible. A stale result from a previous seek is discarded.
+
+Sources include [OpenCV vtest.avi](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi), [OpenCV Zoo NanoDet](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_nanodet) and Microsoft ONNX Runtime Web 1.17.3. License files accompany the model and runtime. Verify bundled artifacts with `sha256sum -c SHA256SUMS`. Review data usage terms before redistribution. No code, external feeds, credentials or assets from God's Eye View are used.
