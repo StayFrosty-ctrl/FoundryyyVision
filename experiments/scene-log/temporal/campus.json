@@ -1,0 +1,6 @@
+[
+ ["campus","return",7.75,0.36,0.36,"Turn to left of sign"],
+ ["campus","approach",6.75,0.59,0.40,"Approach from right"],
+ ["campus","approach",14.75,0.61,0.39,"Approach from right"],
+ ["campus","separation",17.25,0.59,0.43,"Close pass by sign"]
+]

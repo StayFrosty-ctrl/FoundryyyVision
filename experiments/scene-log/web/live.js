@@ -14,6 +14,21 @@ function reviewedEvents(){
  if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
  return result
 }
+let motionCache=null
+function motionReport(frames,rules){
+ const mode=$('motionView').value||'combined'
+ const key=mode==='base'?'base':'reviewed'
+ const tracked=(mode==='combined'||mode==='tracked')&&typeof associate==='function'
+ if(typeof MotionTCN==='undefined'||typeof motionWeights==='undefined')
+  return {neural:[],candidates:rules,model:'unavailable'}
+ if(!motionCache||motionCache.key!==key||motionCache.tracked!==tracked){
+  const sequence=tracked?associate(MotionTCN.regularize(frames)):frames
+  motionCache={key,tracked,hits:MotionTCN.detect(sequence,motionWeights[key])}
+ }
+ const neural=motionCache.hits
+ const candidates=mode==='rules'?rules:mode==='combined'?MotionTCN.merge(rules,neural):neural
+ return {neural,candidates,model:key,tracked}
+}
 function currentBrief(){
  const reviewed=reviewedEvents()
  const result=sceneSummary(samples,events,v.duration,reviewed)
@@ -24,9 +39,11 @@ function currentBrief(){
   result.objects='Review '+kinds.join(' and ')+' white shapes near people. Material uncertain.'
  }
  if(result.objects)result.summary+=' '+result.objects
- result.candidates=result.encounters
- result.encounters=result.candidates.filter(e=>!decisions.has(reviewKey(e)))
- if(!reviewed.length&&result.candidates.length){
+ const rules=result.encounters
+ const frames=[...samples.values()].sort((a,b)=>a.t-b.t)
+ Object.assign(result,motionReport(frames,rules))
+ result.encounters=rules.filter(e=>!decisions.has(reviewKey(e)))
+ if(!reviewed.length&&rules.length){
   result.summary=result.summary.replace(/^Two person boxes.*?Review for interaction. ?/,'')
   const nearby=result.encounters.find(e=>!e.kind)
   if(nearby)result.summary+=' Possible interaction near '+time(nearby.start)+'. Review the footage.'
@@ -103,7 +120,7 @@ function readyFrame({data}){
  if(inspectionActive)return
  const {width,height}=detailCanvas
  const item={...pending,boxes:data.boxes,items:smallItems(detailCtx.getImageData(0,0,width,height).data,width,height,data.boxes)}
- samples.set(Math.floor(item.t*10),item)
+ motionCache=null; samples.set(Math.floor(item.t*10),item)
  dirty=true
  if(scanning){
   position++
@@ -175,7 +192,7 @@ function invalidate(){
 function reset(){
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
- asked="";say("answer","");samples.clear();invalidate();dirty=true;report()
+ asked="";say("answer","");motionCache=null;samples.clear();invalidate();dirty=true;report()
 }
 function load(src,name){
  $('crop').pause();$('contact').open=false;$('contact').hidden=src.startsWith('blob:')
@@ -347,12 +364,14 @@ function updateChapters(summary){
   cards.append(b)
  }
  if(!reel.length)say('chapters','No highlights detected yet.')
- const response=asked?queryFootage(asked,summary,events,samples,v.duration):null
+ const queryScene=routeKind(asked)?{...summary,encounters:summary.candidates.filter(e=>!decisions.has(reviewKey(e)))}:summary
+ const response=asked?queryFootage(asked,queryScene,events,samples,v.duration):null
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
  if(response)say('answer',(summary.coverage<99.99?'Partial view. ':'')+response.answer)
 }
 function seedDemo(){
+ motionCache=null
  if(currentURL)return
  for(const [i,item] of sampleFrames.entries())samples.set(Math.floor(item.t*10),{...item,items:sampleItems[i]})
  dirty=true;report()
@@ -376,11 +395,13 @@ function stopInspect(){
 function interactionList(s,offset=0){
  const list=$('pairs');list.replaceChildren()
  say('pairCount',s.candidates.length+' candidate windows')
+ say('motionStatus',s.model==='unavailable'?'Model unavailable · showing rules':s.neural.length+(s.tracked?' tracked model flags · ':' model flags · ')+(s.model==='base'?'Simulated paths only':'Trained with 12 additional reviews')+'. Model-only flags require confirmation before entering the summary.')
  for(const hit of s.candidates.slice(offset,offset+24)){
   const button=document.createElement('button')
   const key=reviewKey(hit)
   button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+({return:'Double-back',approach:'Approach',separation:'Close pass'}[hit.kind]||'Nearby')+' · '+(hit.t??hit.start).toFixed(1)+'s'
   button.disabled=scanning
+  if(hit.source)button.textContent+=' · '+hit.source
   button.onclick=()=>{focus={...hit,key};inspectPair()}
   list.append(button)
  }
@@ -428,7 +449,7 @@ function reviewPair(confirmed,motion=false){
  const t=focus.t??(focus.start+focus.end)/2
  const kind=motion?(focus.kind||'proximity'):'handshake'
  const action=motion?$('motion').textContent.slice(5):'handshake'
- decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
+ decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
  say('verdict',confirmed?'Saved as reviewed · '+action:'Candidate dismissed.')
  dirty=true;report()
 }
@@ -458,5 +479,10 @@ $('undoMiss').onclick=()=>{
  const key=[...decisions.keys()].reverse().find(k=>k.startsWith('manual-'))
  if(key)decisions.delete(key)
  say('missState',key?'Last manual entry removed.':'No manual entry to remove.')
+ dirty=true;report()
+}
+
+$('motionView').onchange=()=>{
+ stopInspect();focus=null;$('inspect').hidden=true
  dirty=true;report()
 }

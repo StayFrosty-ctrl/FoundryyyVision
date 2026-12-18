@@ -1,0 +1,59 @@
+# Temporal motion pilot
+
+NanoDet supplies person boxes. The browser samples at 2 Hz and evaluates five observations centered on each detection. This requires one second of future context. The default combines existing proximity and movement rules with a small trained temporal convolutional network (TCN). Only reviewed labels enter the summary from the neural queue. Scores rank suggestions and are not calibrated probabilities. Queries about turns, approaches or passes use the selected review source. The demo's handshake and paper descriptions are manual annotations.
+
+Each observation contains relative x and y in units of person height, and distances to the nearest two other people of comparable size. Two valid width-three convolutions (32 ReLU channels then three sigmoid outputs, 707 parameters) cover the window. Distances above two are capped. The classifier receives no clip name, absolute position, time, image, review labels or rule events. Minimal neighbor presence checks and suppression of overlapping flags follow scoring.
+
+The tracked mode uses short one-to-one assignments, motion prediction with a capped turn penalty, size consistency and one interior dropout. It resets across cuts and gaps. Local IDs are transient. Broader modes associate independently around each center and may reuse a person in crowded scenes. These are custom trackers, not OC-SORT. Neither guarantees identity continuity. Camera motion, occlusion and changing nearest neighbors can all cause false flags.
+
+## Evaluation
+
+Training used NumPy, Adam, seed 7531, 27,000 simulated paths and 4,500 separate synthetic validation paths for class thresholds. The base weights were frozen before testing real detections. Event classes and test cases were known during development. The second model retrained with 4 positive and 8 rejected campus examples, 64 noisy mirrored copies each, supervising only the reviewed class. One of 13 submitted labels failed association checks. No external clip was used in gradient updates. The campus sample is a regression fixture after feedback.
+
+| Mode | Campus matches / 4 | Campus movement flags | External matches / 5 | External movement flags |
+| --- | ---: | ---: | ---: | ---: |
+| Rules | 4 | 5 | 0 | 0 |
+| Base TCN | 4 | 24 | 2 | 59 |
+| Reviewed TCN | 4 | 15 | 2 | 47 |
+| Reviewed TCN with one-to-one tracking | 3 | 10 | 2 | 27 |
+| Tracking plus rules | 4 | 11 | 2 | 27 |
+
+Counts exclude generic proximity. Raw 20-second sample detections were used. Rounding cached demo coordinates changes some counts, including 25 base flags. The campus targets were a turn, two approaches and a close pass. None establishes hand contact or transfer. External matches were the turns in 041 and 063. Misses were the ladder turn in 027, the crossing in 024 and the approach in 042. In 027 three of six observations near the target were empty. Other misses had boxes and low scores. There is no identity ground truth to diagnose ID switches. These five probes in 297 seconds are incomplete labels. Unmatched flags are unadjudicated. The same probes informed tracker selection, so evaluate on new fully labeled cameras before any deployment claim.
+
+## Reproduce from the scene-log directory
+
+Install the scene-log Python requirements and use Node 22+ and FFmpeg. Keep review exports local. The training commands write new checkpoints, so use a clean checkout or different output names for experiments.
+
+```sh
+mkdir -p data/motion
+node temporal/demo-reviews.cjs >data/motion/demo.json
+node temporal/examples.cjs data/motion/demo.json >data/motion/examples.json
+OPENBLAS_NUM_THREADS=1 python temporal/train.py temporal/base.json
+OPENBLAS_NUM_THREADS=1 python temporal/train.py temporal/reviewed.json --examples data/motion/examples.json
+node temporal/package.cjs
+node temporal/test.cjs
+node web/summary-test.cjs
+```
+
+Supply additional exported JSON files to examples.cjs to include explicit confirmations and class-specific dismissals. Unlocalized manual entries and ambiguous tracks are skipped. Decisions remain session-local until export. Repackage after retraining. The Site requires separate publication.
+
+Prepare external detector outputs per [the pilot](../benchmark/MOTION.md). For the unrounded campus detections use the same runner without the 15-second limit.
+
+```sh
+(cd web && ffmpeg -loglevel error -i sample.mp4 -vf fps=2,scale=416:312,pad=416:416:0:52 -pix_fmt rgba -f rawvideo - | node ../benchmark/motion-detect.cjs ../data/motion/campus)
+node temporal/eval.cjs temporal/base.json data/motion/campus.json "$clips"
+node temporal/eval.cjs temporal/reviewed.json data/motion/campus.json "$clips"
+node temporal/eval.cjs temporal/reviewed.json data/motion/campus.json "$clips" --associate
+node temporal/diagnose.cjs "$clips"
+```
+
+## Optional local visual analysis
+
+The static Site does not call Ollama. Use Export JSON after a scan. With the matching original local video and local qwen2.5vl:7b running, review.py selects model candidates by score, sends four cropped views per event without class hints, and prints unverified suggestions or an error per event. A high-scoring turn flag around 11.75 seconds produced descriptions of walking only in a real test. Repeated identical descriptions are collapsed. The original scene-log upload backend remains separate.
+
+```sh
+python temporal/review.py recording.mp4 scene-activity.json --limit 2
+python temporal/action_clips.py recording.mp4 scene-activity.json data/action-clips
+```
+
+The second command creates silent 224×224 clips and an [MMAction2 VideoDataset](https://github.com/open-mmlab/mmaction2/blob/main/mmaction/datasets/video_dataset.py) annotation file from explicitly confirmed reviews. Verify crops and labels before use. A rejected turn is not a background label. Split by recording and camera before augmentation. Explicit background and handoff labels need separate manual annotation. Use a matching frame sampler for the exported short sequences, not the default long-clip stride. [X3D-S](https://github.com/open-mmlab/mmaction2/tree/main/configs/recognition/x3d) is a candidate for a future RGB comparison. Neither MMAction2 nor [PyTorch Geometric Temporal](https://github.com/benedekrozemberczki/pytorch_geometric_temporal) is a runtime dependency. Check checkpoint and dataset terms separately from code licenses.

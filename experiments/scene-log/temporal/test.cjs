@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const tcn=require('../web/temporal')
+const extract=require('./examples.cjs')
+const frames=JSON.parse(fs.readFileSync(path.join(__dirname,'../web/sample-frames.js'),'utf8').split('const sampleFrames=')[1].trim().replace(/;$/,''))
+for(const model of [require('./base.json'),require('./reviewed.json')]){
+ const hits=tcn.detect(frames,model)
+ for(const [,kind,t,x,y] of require('./campus.json')){
+  assert.ok(hits.some(e=>e.kind===kind&&Math.abs(t-e.t)<=1.5&&Math.hypot(e.x-x,e.y-y)<.18),kind)
+ }
+ assert.ok(hits.every(h=>Number.isFinite(h.score)&&h.score>=0&&h.score<=1))
+ assert.deepEqual(tcn.detect(frames.map(f=>({...f,cut:true})),model),[])
+ assert.deepEqual(tcn.detect(frames.map(f=>({...f,t:f.t*2})),model),[])
+ assert.deepEqual(tcn.detect(frames.flatMap(f=>[{...f,t:f.t-.15},f]),model),hits)
+ assert.deepEqual(tcn.detect(frames.map(f=>({...f,t:f.t+50})),model).map(e=>[e.kind,e.t-50]),hits.map(e=>[e.kind,e.t]))
+ assert.deepEqual(tcn.detect(frames.map(f=>({...f,boxes:[]})),model),[])
+ assert.deepEqual(tcn.merge([],hits),hits)
+}
+assert.equal(extract([{kind:'return',confirmed:true,t:7.75,window:[]}]).length,0)
+assert.equal(extract([{kind:'handshake',confirmed:true}]).length,0)
+console.log('Temporal model checks passed')
+const associate=require('../web/association')
+const tracked=associate(frames)
+for(const f of tracked)assert.equal(new Set(f.boxes.map(b=>b.trackId)).size,f.boxes.length)
+const bounded=associate(frames.map(f=>({...f,cut:true}))).flatMap(f=>f.boxes.map(b=>b.trackId))
+assert.equal(new Set(bounded).size,bounded.length)
+const after=require('./reviewed.json')
+const rules=require('../web/summary').sceneSummary(frames).encounters
+const combined=tcn.merge(rules,tcn.detect(tracked,after))
+for(const [,kind,t,x,y] of require('./campus.json'))
+ assert.ok(combined.some(e=>e.kind===kind&&Math.abs((e.t??e.start)-t)<=1.5&&Math.hypot(e.x-x,e.y-y)<.18))
+console.log('One-to-one association, cut reset and combined checks passed')

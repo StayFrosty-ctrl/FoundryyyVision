@@ -92,7 +92,10 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 </details>
 <div class=info><div class="between wrap"><h2>Interaction review</h2><small id=pairCount></small></div>
 <p class=dim style="margin:8px 0">Movement candidates include turns, approaches and close passes. Contact and transfers require review. Select a time to replay at half speed.</p>
-<div id=pairs class=wrap></div>
+<div class="wrap" style="margin:12px 0"><label for=motionView>Review source</label>
+<select id=motionView><option value=combined>Rules + tracked model</option><option value=tracked>Tracked model only</option><option value=base>Model only · before feedback</option><option value=reviewed>Model only · after feedback</option><option value=rules>Rules only</option></select></div>
+<small id=motionStatus role=status></small>
+<div id=pairs class=wrap style="margin-top:12px"></div>
 <details style="margin-top:12px"><summary>Log a missed movement</summary>
 <p>Pause at the event and choose what you saw. Export JSON to keep your reviews and nearby person boxes. No video frames are exported.</p>
 <div class=wrap><select id=missKind aria-label="Missed movement"><option value=return>Double-back</option><option value=approach>Approach to pair</option><option value=separation>Close pass</option><option value=handshake>Handshake</option></select>
@@ -109,4 +112,4 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 </div>
 <div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
 </main>
-<script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>
+<script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>

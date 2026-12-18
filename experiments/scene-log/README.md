@@ -44,3 +44,7 @@ Run `node test-history.cjs` for event merging, time ranges, handoffs, direction 
 ## Browser edition and research
 
 The [browser edition](web/README.md) includes local video selection, on-device detection, time-specific questions, whole-video summaries, a layered timeline and highlight replay. It runs separately from this Python service. The [early warning study](benchmark/README.md) records the limits of a simple pre-event baseline.
+
+### Trained motion review
+
+See [the temporal pilot](temporal/README.md) for browser inference, training from reviews, external evaluation, local Qwen verification and MMAction2 clip export.
