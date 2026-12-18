@@ -149,6 +149,26 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
  return {summary:fragments.join(' ')||'No sustained activity recognized in these samples.',
   peak,peakAt,movement,pauses,flags,coverage,encounters,reviewed,frames:frames.length}
 }
+// Keep high-volume, single-model proposals in the queue. Only summarize
+// track evidence with rule support in combined mode, plus stable pose hits.
+function reviewTimeline(candidates,arms,reviewed,combined){
+ const phrases={return:'possible double-back',approach:'approach to a pair',
+  separation:'close pass',wrists:'possible hand movement between two people'}
+ const items=[],counts={}
+ const pending=[...candidates,...arms.filter(e=>e.steady&&e.kind==='wrists')]
+ for(const e of pending.sort((a,b)=>(a.t??a.start)-(b.t??b.start))){
+  const t=e.t??e.start,kind=e.kind
+  if(!Object.hasOwn(phrases,kind)||!Number.isFinite(t))continue
+  if(combined&&e.source==='TCN'&&e.turnEvidence!=='supported')continue
+  if(reviewed.some(r=>Math.abs(t-r.t)<1&&
+    (r.kind===kind||kind==='wrists'&&(!r.kind||r.kind==='handshake'))&&
+    (!Number.isFinite(r.x)||Math.hypot(e.x-r.x,e.y-r.y)<e.scale)))continue
+  if((counts[kind]||0)>=2||items.some(i=>i.kind===kind&&Math.abs(i.t-t)<1))continue
+  counts[kind]=(counts[kind]||0)+1
+  items.push({t,kind,detail:phrases[kind]+' at '+t.toFixed(1)+'s'})
+ }
+ return items
+}
 function routeKind(q){
  if(/double.?back|doubled back|loop|turn(ed)? (back|around)|revers|retrac/.test(q))return 'return'
  if(/approach|joined|walked (up|toward)|exchange|hand.?off/.test(q))return 'approach'
@@ -156,7 +176,14 @@ function routeKind(q){
 }
 function routeText(kind,hits){
  const label={return:'Possible double-back',approach:'Approach to a pair',separation:'Close pass and separation'}[kind]
- const times=hits.filter(e=>e.kind===kind).map(e=>(e.t??e.start).toFixed(1)+'s')
+ const matches=hits.filter(e=>e.kind===kind)
+ const primary=matches.filter(e=>!e.turnEvidence||e.turnEvidence==='supported')
+ const times=primary.map(e=>(e.t??e.start).toFixed(1)+'s')
+ if(kind==='return'&&primary.length<matches.length){
+  const main=times.length?label+' · '+times.slice(0,4).join(', ')+(times.length>4?' and '+(times.length-4)+' more':'')+'. ':''
+  const n=matches.length-primary.length
+  return main+n+(n===1?' weaker candidate remains':' weaker candidates remain')+' in the review queue.'
+ }
  return times.length?label+' · '+times.slice(0,4).join(', ')+(times.length>4?' and '+(times.length-4)+' more':'')+'.':''
 }
 function answerScene(q,s){
@@ -174,4 +201,4 @@ function answerScene(q,s){
  if(/stop|paus|linger/.test(q))return s.pauses.length?'Possible pause at '+s.pauses[0].start.toFixed(1)+' seconds. Check the footage.':'No stable three-second pause detected.'
  return s.summary
 }
-if(typeof module!=='undefined')module.exports={sceneSummary,answerScene,routeKind,routeText}
+if(typeof module!=='undefined')module.exports={reviewTimeline,sceneSummary,answerScene,routeKind,routeText}

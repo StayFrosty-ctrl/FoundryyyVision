@@ -104,3 +104,33 @@ python temporal/arms.py recording.mp4 scene-activity.json end2end.onnx > arms.js
 ```
 
 Open the same recording and load arms.json under Arm movement. The sample includes cached results from raw detector outputs without captions. The pose script samples at approximately 8 Hz, infers shoulders and wrists around nearby boxes and prioritizes repeated 2D wrist proximity near a stable pair. Candidate windows can merge different people in crowds. Neither contact, a handshake nor a handoff follows from proximity. The first 20 seconds produced 34 reach windows including 10 repeated wrist matches, of which two met the stationary-pair criterion. These overlap the reviewed handshake and another ambiguous gesture. Visual inspection of 024 at 6s showed a gesture, and the system produced only a lower-priority reach. The fixed-pair criterion can miss moving interactions. Review all candidates before using examples for training.
+
+### Gesture experiment and error audit
+
+The local probe in `gesture.py` learns a binary handshake score from frozen RTMPose-t keypoints. It uses the relative position and persistence of the wrists, mutual reach below shoulder level and changes in shoulder separation. The balanced ridge model uses a fixed 0.5 cutoff. Its score can fall outside 0–1 and is unsuitable as a probability. The browser keeps using wrist candidates for review. It does not promote this experimental score to a confirmed event.
+
+Data credit goes to M. S. Ryoo and J. K. Aggarwal, [UT-Interaction Dataset, ICPR SDHA 2010](https://cvrc.ece.utexas.edu/SDHA2010/Human_Interaction.html). We used the segmented MP4 research [mirror](https://huggingface.co/datasets/dronefreak/UT-Interaction/tree/27d384a3d5a37cb4a79d1e6dab47d892d2a6abd6/data). Rights remain with the authors. No videos, extracted poses or fitted weights are distributed. For research with a permitted copy, use the mirror's data directory as ROOT. Each set directory contains metadata.jsonl and its 60 clips. Use the pose model from the instructions above. The script caches .npy files beside the videos. Remove those files if replacing clips or changing pose extraction.
+
+```sh
+python temporal/gesture.py ROOT end2end.onnx --test --stress
+python temporal/gesture.py ROOT end2end.onnx --video web/sample.mp4 --report arms.json --output scored.json
+node temporal/turn-audit.cjs detections.json
+```
+
+The first set had 10 source videos. During development, each fold held out all clips from one source. We compared variants on that set before scoring the selected model on the separate second set, which also had 10 source videos. This is a custom cross-set test. Each set contains 10 handshakes and 50 other actions. Each input already has an action window and spatial crop. Each clip uses up to 24 frames. Filename and class information are excluded from features.
+
+| Test | True alerts | False alerts | Misses | F1 |
+|---|---:|---:|---:|---:|
+| Set 1, wrist distance and persistence | 9 | 1 | 1 | .900 |
+| Set 1, added reach and height | 9 | 2 | 1 | .857 |
+| Set 1, stronger mutual reach and shoulder spacing | 9 | 0 | 1 | .947 |
+| Set 2, selected model | 9 | 1 | 1 | .900 |
+| Same set 2 resized to 96 pixels high | 9 | 2 | 1 | .857 |
+
+Set 2 clip 26 shows a staged punch with brief wrist overlap during the follow-through. Clip 31 shows a handshake with pedestrians behind the pair. The first triggered a false alarm and the second was missed. At 96 pixels high, clip 36, a hug, also triggered. The stress run repeats the same examples. These results do not estimate general scene accuracy. Treat both sets as known regressions from now on.
+
+The first 20 seconds of the campus recording expose a deployment failure. Of 10 automatic wrist windows, the three-second classifier flagged four moving windows (9.30, 10.25, 14.05 and 15.00s) and missed the reviewed handshake at 4.25s. Tighter 2.5-second crops increased flags to six and still missed it. None of these alerts verified a handshake. The original stable-pair queue retained 4.25s and the uncertain gesture at 8.20s. These cues are independent of the reviewed caption. The next training set should include uncropped video, neighboring pedestrians and hard negatives from walking pairs. Evaluate on unseen recordings with event time and location matches, duplicate penalties and false alerts per hour.
+
+### Turn evidence
+
+On the 79.5-second campus recording, we visually sampled before, during and after each of 17 tracked TCN turn proposals. Some were ordinary crossings (11.25 and 16.25s). The path check compares two legs on the same track up to two seconds either side of the proposed pivot. It supported 7 windows at 7.75, 27.75, 31.75, 57.25, 61.75, 68.75 and 71.25s. This measures evidence coverage only. Labels were informed by the proposals, and the campus recording has already influenced development. The review queue keeps weaker turns because the check also downranks real short turns, including the 6.75s probe in 041. The separate recovery and rule paths still contribute their own candidates. Summary text distinguishes reviewed notes from pending evidence.

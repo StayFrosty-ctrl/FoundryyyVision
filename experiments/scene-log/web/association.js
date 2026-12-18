@@ -38,3 +38,38 @@ function associate(frames){
  })
 }
 if(typeof module!=='undefined')module.exports=associate
+
+// Check a proposed reversal against the same short track on both sides.
+// Uncorroborated proposals remain available for manual review.
+function checkTurns(frames,hits){
+ const at=new Map(frames.map((f,i)=>[Math.round(2*f.t),i]))
+ const center=b=>[(b.x+b.x2)/2,(b.y+b.y2)/2]
+ return hits.map(e=>{
+  if(e.kind!=='return')return e
+  const i=at.get(Math.round(2*e.t))
+  const unknown={...e,turnEvidence:'incomplete'}
+  if(i===undefined)return unknown
+  const distance=b=>Math.hypot(center(b)[0]-e.x,center(b)[1]-e.y)
+  const b=frames[i].boxes.slice().sort((a,b)=>distance(a)-distance(b))[0]
+  if(b?.trackId===undefined||distance(b)>.35*(b.y2-b.y))return unknown
+  const [x,y]=center(b)
+  const legs=[]
+  for(const sign of [-1,1]){
+   let leg
+   for(let j=1;j<=4;j++){
+    const f=frames[i+j*sign]
+    if(!f||(sign===1?f:frames[i-j+1]).cut||Math.abs(f.t-frames[i].t-j*sign*.5)>.18)break
+    const point=f.boxes.find(p=>p.trackId===b.trackId)
+    if(!point||j<2)continue
+    const [u,v]=center(point)
+    leg=[u-x,v-y]
+   }
+   if(!leg)return unknown
+   legs.push(leg)
+  }
+  const [a,c]=legs, u=Math.hypot(...a),v=Math.hypot(...c)
+  const reversal=Math.min(u,v)>.18*(b.y2-b.y)&&a[0]*c[0]+a[1]*c[1]>.35*u*v
+  return {...e,turnEvidence:reversal?'supported':'weak'}
+ })
+}
+if(typeof module!=='undefined')module.exports.checkTurns=checkTurns

@@ -11,7 +11,7 @@ let focus=null,until=0,priorSpeed=1,inspectionActive=false
 function reviewKey(e){return [e.kind||'pair',e.start,Math.round(e.x*20),Math.round(e.y*20)].join('-')}
 function reviewedEvents(){
  const result=[...decisions.values()].filter(e=>e.confirmed)
- if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
+ if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,x:.53,y:.38,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
  return result
 }
 let motionCache=null,arms=typeof sampleArms!=="undefined"?sampleArms:[]
@@ -23,7 +23,8 @@ function motionReport(frames,rules){
   return {neural:[],candidates:rules,model:'unavailable'}
  if(!motionCache||motionCache.key!==key||motionCache.tracked!==tracked){
   const sequence=tracked?associate(MotionTCN.regularize(frames)):frames
-  motionCache={key,tracked,hits:MotionTCN.detect(sequence,motionWeights[key])}
+  const hits=MotionTCN.detect(sequence,motionWeights[key])
+  motionCache={key,tracked,hits:tracked?checkTurns(sequence,hits):hits}
  }
  const neural=motionCache.hits
  const extra=mode==='combined'&&typeof extraMotion==='function'?
@@ -35,7 +36,7 @@ function currentBrief(){
  const reviewed=reviewedEvents()
  const result=sceneSummary(samples,events,v.duration,reviewed)
  result.details=repeatedItems([...samples.values()].sort((a,b)=>a.t-b.t))
- result.objects=currentURL?'':'Reviewed sample · The person beside the sign holds a narrow white item resembling rolled paper. A different pedestrian in red and navy carries a flat white sheet.'
+ result.objects=currentURL?'':'Reviewed sample · At 00:04 one person holds what looks like rolled white paper. A pedestrian in red and navy carries a flat white sheet.'
  if(currentURL&&result.details.length){
   const kinds=[...new Set(result.details.map(d=>d.shape))]
   result.objects='Review '+kinds.join(' and ')+' white shapes near people. Material uncertain.'
@@ -50,9 +51,11 @@ function currentBrief(){
   const nearby=result.encounters.find(e=>!e.kind)
   if(nearby)result.summary+=' Possible interaction near '+time(nearby.start)+'. Review the footage.'
  }
- for(const kind of ['return','approach','separation']){
-  const line=routeText(kind,result.encounters)
-  if(line)result.summary+=' '+line
+ result.timeline=reviewTimeline(result.candidates.filter(e=>!decisions.has(reviewKey(e))),
+  arms.filter(e=>!decisions.has(reviewKey(e))),reviewed,($('motionView').value||'combined')==='combined')
+ if(result.timeline.length){
+  result.summary+=' Review '+new Intl.ListFormat('en').format(result.timeline.map(i=>i.detail))+'.'
+  if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
  return result
 }
@@ -193,7 +196,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- arms=[];$('armFile').value='';say('armNote','')
+ arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
  asked="";say("answer","");motionCache=null;samples.clear();invalidate();dirty=true;report()
@@ -417,6 +420,7 @@ function interactionList(s,offset=0){
   button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+({sizePeak:'Size change',return:'Double-back',approach:'Approach',separation:'Close pass'}[hit.kind]||'Nearby')+' · '+(hit.t??hit.start).toFixed(1)+'s'
   button.disabled=scanning
   if(hit.source)button.textContent+=' · '+hit.source
+  if(hit.turnEvidence)button.textContent+=' · '+(hit.turnEvidence==='supported'?'Path reversed':'Check path')
   button.onclick=()=>{focus={...hit,key};inspectPair()}
   list.append(button)
  }

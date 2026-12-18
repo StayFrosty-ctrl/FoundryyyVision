@@ -1,0 +1,10 @@
+// Read detector JSON only. No captions or reviewed labels enter the tracker.
+const fs=require('node:fs')
+const associate=require('../web/association')
+const tcn=require('../web/temporal')
+const raw=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))
+const frames=associate((raw.poseFrames||raw).map(f=>({...f,boxes:f.boxes.filter(b=>b.score>=.45)})))
+const hits=tcn.detect(frames,require('./reviewed.json')).filter(e=>e.kind==='return')
+const results=associate.checkTurns(frames,hits)
+console.table(results.map(({t,x,y,turnEvidence})=>({t,x:x.toFixed(3),y:y.toFixed(3),turnEvidence})))
+console.log(results.filter(e=>e.turnEvidence==='supported').length,'supported of',hits.length)
