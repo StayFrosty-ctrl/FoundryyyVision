@@ -13,26 +13,47 @@ NAMES = {0:'person', 1:'bicycle', 2:'car', 3:'motorcycle', 5:'bus', 7:'truck',
          16:'dog', 24:'backpack', 26:'handbag', 28:'suitcase'}
 
 
-def tags():
+def tags(with_boxes=False):
     if not WEIGHTS.exists() or hashlib.sha256(WEIGHTS.read_bytes()).hexdigest() != DIGEST:
-        return lambda jpeg: []
+        return lambda jpeg: ([],[]) if with_boxes else []
     net = cv2.dnn.readNet(str(WEIGHTS))
 
     def detect(jpeg):
         grid = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
         found = set()
+        number, detections = 0, []
         for pair in np.vsplit(grid, 2):
             for view in np.hsplit(pair, 2):
                 image = cv2.resize(view, (416, 234))
                 image = cv2.copyMakeBorder(image, 91, 91, 0, 0, cv2.BORDER_CONSTANT)
                 norm = (image.astype(np.float32)-[103.53,116.28,123.675])/[57.375,57.12,58.395]
                 net.setInput(cv2.dnn.blobFromImage(norm.astype(np.float32)))
-                for scores in net.forward(net.getUnconnectedOutLayersNames()):
-                    if scores.shape[-1] == 80:
-                        for k in np.where(scores.reshape(-1,80).max(axis=0) >= .38)[0]:
-                            if k in NAMES:
-                                found.add(NAMES[k])
-        return sorted(found)
+                found_frame = []
+                outputs = net.forward(net.getUnconnectedOutLayersNames())
+                for scores, dist, stride in zip(outputs[::2],outputs[1::2],(8,16,32,64)):
+                    scores = scores.reshape(-1,80)
+                    for idx in np.where(scores.max(axis=1)>=.38)[0]:
+                        label = NAMES.get(scores[idx].argmax())
+                        if not label:
+                            continue
+                        y,x = divmod(int(idx),416//stride)
+                        weights = np.exp(dist.reshape(-1,4,8)[idx])
+                        l,t,r,b = (weights@np.arange(8)/weights.sum(axis=1))*stride
+                        cx,cy = (x+.5)*stride-.5,(y+.5)*stride-.5-91
+                        box = [max(0,cx-l),max(0,cy-t),min(416,cx+r),min(234,cy+b)]
+                        if box[0]>=box[2] or box[1]>=box[3]:
+                            continue
+                        found_frame.append((label,float(scores[idx].max()),box))
+                if found_frame:
+                    boxes = [[x,y,u-x,v-y] for _,_,(x,y,u,v) in found_frame]
+                    keep = cv2.dnn.NMSBoxes(boxes,[s for _,s,_ in found_frame],.38,.5)
+                    for k in keep:
+                        label,score,box=found_frame[k]
+                        found.add(label)
+                        detections.append(dict(frame=number,label=label,score=round(score,2),
+                            box=[round(float(n/d),4) for n,d in zip(box,[416,234,416,234])]))
+                number += 1
+        return (sorted(found), detections) if with_boxes else sorted(found)
     return detect
 
 

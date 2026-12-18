@@ -2,45 +2,84 @@
 <title>Scene log · FoundryyyVision</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#152136;font:15px/1.5 system-ui}header,main{max-width:1400px;margin:auto;padding:22px 4%}header,.bar,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #d9e0e5}b{letter-spacing:-.4px}header b{font-size:19px}header i{background:#134ce8;color:white;padding:5px 11px;border-radius:10px;font-style:normal}small{color:#56677c}h1{font-size:38px;letter-spacing:-1.6px;margin:0 auto 0 0}button,input,select{font:inherit;color:inherit;border:1px solid #d3dce6;background:white;padding:10px 14px;border-radius:9px;max-width:100%}button{cursor:pointer;font-weight:550}button:hover{border-color:#2457eb}.primary{background:#164be6;color:white}section,dialog{background:white;border:1px solid #dde4ec;border-radius:16px;padding:20px;min-width:0}dialog{max-width:min(94%,650px)}dialog::backdrop{background:#14213880}.tools{margin:20px 0 10px}#query{flex:1;min-width:240px}#summary{padding:12px 0 20px}.columns{display:grid;grid-template-columns:36% 1fr;gap:18px}#list{max-height:73vh;overflow:auto;padding:8px}#list button{text-align:left;width:100%;border:1px solid transparent;display:block}#list button.selected{background:#edf3ff;border-color:#bed4ff}#list button:hover{background:#edf3ff}#list small{display:block;font-weight:400}.tag{color:#14544c;background:#e1f5ef;padding:4px 9px;border-radius:7px;font-size:13px}img{width:100%;display:block;border-radius:9px;margin:14px 0}label{display:block;margin:14px 0}label input{width:100%;display:block}#rows input{width:100%;margin:6px 0 14px}details{margin-top:18px}summary{cursor:pointer}#notice{color:#a43100}#empty{text-align:center;padding:70px 10px}#empty strong{display:block;font-size:24px}#empty svg{width:110px}#status{margin-left:auto;color:#126454}#log{overflow-wrap:anywhere}.muted{color:#526278} @media(max-width:760px){.columns{grid-template-columns:1fr}#list{max-height:240px}}
+#summary{border-left:4px solid #174de7;padding:12px 16px;background:#e9efff;border-radius:6px;margin:16px 0}
+#answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px;margin-bottom:18px}
+article{padding:14px;background:white;border:1px solid #d3dce6;border-radius:12px}
+article button,.examples button{font-size:13px;padding:5px 9px;margin-top:8px;color:#164be6}
+#rows input[type=checkbox]{width:auto}#rows input.meta{width:48%;margin-right:1%}
+body{background:#101213;color:#f3f5f3}header,section,dialog,input,select,button,#query{background:#191c1d;color:#f3f5f3;border-color:#363a3b}header a{color:#c1f871}
+#status,summary,#summary strong,.examples button,article button{color:#c1f871}#summary,#list button.selected,#list button:hover{background:#283425;border-color:#c1f871}article{background:#191c1d;border-color:#383d3e}button.primary{color:#142006;background:#c1f871;border-color:#c1f871}.muted,small{color:#acb4b8}#list button{color:#fff}#notice{color:#ffa381}input{color-scheme:dark}button:hover{border-color:#c1f871}
 </style>
-<header><i>◩</i><b>FoundryyyVision</b> / Scene log <small id=status></small></header>
+<header><a href="/">← Scene explorer</a> · <b>FoundryyyVision</b> / Scene log <small id=status></small></header>
 <main><div class=bar><h1>Activity history</h1><button id=learn>Review preferences</button><button class=primary id=add>＋ Add recording</button></div>
 <div class=tools><input type=search id=query placeholder="Search events, e.g. Did the garbage bin move?" aria-label="Search events">
-<select id=range aria-label="Date range"><option value=0>All dates</option><option value=1>Past 24 hours</option><option value=2>Past 2 days</option><option value=7>Past week</option></select>
+<select id=source aria-label="Camera"><option value="">All cameras</option></select><select id=range aria-label="Date range"><option value=0>All dates</option><option value=1>Past 24 hours</option><option value=2>Past 2 days</option><option value=7>Past week</option></select>
 <select id=view aria-label="Review status"><option>Activity</option><option>Confirmed</option><option>All windows</option><option>Priority</option></select></div>
+<div class=examples>
+<button>Did the garbage bin move in the past two days?</button>
+<button>Did the black car back out and return forwards?</button>
+<button>People walking next to the car</button>
+<button>Any exchanges?</button>
+<button>Is the bin out of place?</button>
+</div>
 <div id=notice role=alert></div><div id=summary></div>
+<div class=bar><b>Event brief</b><small>Latest eight matches · Times mark evidence windows</small><button id=download disabled>Export report</button></div>
+<div id=answers></div>
 <div class=columns><section id=list></section><section id=detail></section></div>
 <details><summary>Recording index</summary><div id=log></div></details></main>
 <dialog id=upload><form id=form><b>Add recording</b><label>Local video<input id=file type=file accept="video/*" required></label><label>Camera or location<input required id=camera placeholder="Driveway"></label><label>Recording start in local time<input required type=datetime-local step=1 id=start></label>
 <p>Use the camera clock. A temporary local copy is removed after indexing. Evidence images and reviews remain on this machine.</p>
 <button type=button id=cancel>Cancel</button> <button class=primary id=send>Start scan</button><p id=problem></p></form></dialog>
 <dialog id=prefs><b>Learn review priorities</b><p>Confirm useful windows and dismiss irrelevant ones. Train on at least five of each. Priority view ranks pending footage without hiding anything or changing Qwen.</p><p id=training></p><button id=train class=primary>Train ranking</button> <button id=disable>Disable</button> <button id=close>Close</button></dialog>
+<script src="/history.js"></script>
 <script>
 const $=s=>document.getElementById(s)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let data, selected, current='', matched=[]
+function openUpload(){
+ if(location.hash==='#upload'&&!$('upload').open)$('upload').showModal()
+}
+window.addEventListener('hashchange',openUpload)
+openUpload()
+let data, selected=Number(location.hash.split('event-')[1])||undefined, current='', matched=[]
 const date=t=>new Date(t*1000).toLocaleString()
 const human=e=>[e.object,e.action,e.direction==='unknown'?'':e.direction].join(' ').trim()
-const aliases={bin:/\b(bins?|trash|garbage|rubbish)\b/,car:/\b(cars?|auto)\b/,person:/\b(people|persons?|pedestrians?)\b/,moved:/\bmov(e|ed|ing)\b/,departed:/\b(left|departed|backed out)\b/,arrived:/\b(arrived|returned|came back)\b/,reverse:/\b(reverse|backed|backwards)\b/,exchange:/\b(exchange|handoff)\b/}
 function render(){
- const q=$('query').value.trim().toLowerCase(), mode=$('view').value
- const keys=Object.keys(aliases).filter(k=>aliases[k].test(q))
- const days=Number($('range').value)||(/past (two|2) days/.test(q)?2:0)
- const match=text=>keys.length?keys.every(k=>text.includes(k)):text.includes(q)
- matched=data.rows.filter(r=>{
-  if(days&&(r.at<Date.now()/1000-days*86400||r.at>Date.now()/1000))return false
-  if(mode==='Confirmed'&&r.state!=='Confirmed')return false
-  if(mode==='Priority'&&['Confirmed','Dismissed'].includes(r.state))return false
-  if(mode==='Activity'&&['Filtered','Dismissed'].includes(r.state))return false
-  return r.items.some(e=>match((human(e)+' '+e.detail).toLowerCase()))||match((r.camera+' '+r.tags.join(' ')).toLowerCase())
- }).sort((a,b)=>mode==='Priority'?b.rank-a.rank:b.at-a.at)
- const count=state=>matched.filter(r=>r.state===state).length
- const totals=new Map()
- for(const r of matched)if(['Confirmed','Suggested'].includes(r.state)){
-  for(const label of new Set(r.items.map(human)))totals.set(label,(totals.get(label)||0)+1)
+ const question=$('query').value.trim(), mode=$('view').value
+ const scope=$('source').value
+ const days=$('range').value
+ const input=data.rows.filter(r=>(!scope||r.camera===scope)&&(mode!=='Confirmed'||r.state==='Confirmed'))
+ const found=History.search(input,question,days)
+ const filter=History.parse(question,days,Date.now()/1000)
+ const ids=new Set(found.flatMap(e=>e.evidence))
+ const verified=found.filter(e=>e.state==='Confirmed').length
+ const unit=filter.returns?'return pairs':filter.location?'location histories':'events'
+ const counts=new Map()
+ for(const e of found){
+  const label=filter.returns?e.object+' return':filter.location?e.object:human(e).trim()
+  counts.set(label,(counts.get(label)||0)+1)
  }
- $('summary').textContent=matched.length+' matching windows · '+count('Confirmed')+' confirmed · '+count('Suggested')+' suggested. '+Array.from(totals,([k,n])=>k+' × '+n).slice(0,8).join('  /  ')
- $('list').innerHTML=matched.map(r=>'<button data-id="'+r.id+'"><small>'+esc(r.camera)+' · '+date(r.at)+'</small>'+esc([...new Set(r.items.map(human))].join(', ')||r.tags.join(', ')||'Motion')+'<small>'+r.state+'</small></button>').join('')||'<p>No matching windows</p>'
+ const unresolved=data.rows.filter(r=>(!scope||r.camera===scope)&&r.at>=filter.from&&r.at<=filter.to&&['Queued','Analyzing','Model error'].includes(r.state)).length
+ $('summary').innerHTML='<strong>'+verified+' confirmed · '+(found.length-verified)+' unverified</strong> '+unit+
+   ' &nbsp; / &nbsp; '+unresolved+' unresolved windows'+
+   '<div class="muted">'+(found.length?esc([...counts].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>k+' × '+n).join(' · ')):'No matching event recorded. Gaps and missed detections are possible.')+'</div>'
+ const events=found.slice().sort((a,b)=>b.at-a.at)
+ $('answers').innerHTML=events.slice(0,8).map(e=>'<article><small>'+esc(e.camera)+' · '+(e.camera==='Campus crossing'&&e.at<100?e.at+'s':date(e.at))+
+   (e.arrival?' → '+date(e.arrival):'')+' · '+e.state+'</small><div>'+esc(e.detail||human(e))+
+   '</div>'+e.evidence.map((id,i)=>'<button data-ref="'+id+'">View '+(i+1)+'</button>').join('')+'</article>').join('')
+ $('download').disabled=!found.length
+ $('download').onclick=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({question,source:scope,from:filter.from,to:filter.to,
+     unresolved,events,windows:input.filter(r=>ids.has(r.id)).map(({id,name,camera,times,at,state,model})=>({id,name,camera,times,at,state,model}))},null,2)],{type:'application/json'}))
+   a.download='scene-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+ matched=input.filter(r=>{
+  if(question)return ids.has(r.id)
+  if(r.at<filter.from||r.at>filter.to)return false
+  if(mode==='Priority'&&['Confirmed','Dismissed'].includes(r.state))return false
+  return mode!=='Activity'||!['Filtered','Dismissed'].includes(r.state)
+ }).sort((a,b)=>mode==='Priority'?b.rank-a.rank:b.at-a.at)
+ $('list').innerHTML=matched.map(r=>'<button data-id="'+r.id+'"><small>'+esc(r.camera)+' · '+(r.name==='OpenCV vtest.avi'?r.times[0]+'s':date(r.at))+'</small>'+esc([...new Set(r.items.map(human))].join(', ')||r.tags.join(', ')||'Motion')+'<small>'+r.state+'</small></button>').join('')||'<p>No matching windows</p>'
  if(!matched.some(r=>r.id===selected))selected=matched[0]?.id
  show()
 }
@@ -53,7 +92,7 @@ function show(){
  if(!r){
   $('detail').innerHTML='<div id=empty><svg viewBox="0 0 110 80" fill="none" stroke="#2457eb" stroke-width="3"><rect x="10" y="10" width="90" height="60" rx="9"/><path d="M48 27L67 40L48 53Z"/></svg><strong>Review changes here</strong><p>Add a video or adjust your search.</p></div>';return
  }
- $('detail').innerHTML='<div class=bar><b>'+esc(r.camera)+'</b><span class=tag>'+r.state+'</span><small>'+date(r.at)+'</small></div><img alt="Four chronological frames" src="/image/'+r.id+'"><small>In reading order · '+r.times.join('s  /  ')+'s into '+esc(r.name)+'</small><p>Object hints · '+esc(r.tags.join(', ')||'None')+'</p>'+
+ $('detail').innerHTML='<div class=bar><b>'+esc(r.camera)+'</b><span class=tag>'+r.state+'</span><small>'+(r.name==='OpenCV vtest.avi'?r.times[0]+'s':date(r.at))+'</small></div><img alt="Four chronological frames" src="/image/'+r.id+'"><small>In reading order · '+r.times.join('s  /  ')+'s into '+esc(r.name)+'</small><p>Object hints · '+esc(r.tags.join(', ')||'None')+'</p>'+
  [...new Set(r.items.map(e=>e.detail))].map(x=>'<p>'+esc(x)+'</p>').join('')+
  '<div class=bar><button id=edit class=primary>Review events</button><button id=dismiss>Dismiss</button>'+(r.state==='Model error'?'<button id=retry>Retry model</button>':'')+'</div><div id=rows></div><details><summary>Original prediction · '+esc(r.model||'pending')+'</summary>'+esc(r.events)+'</details>'
  $('dismiss').onclick=()=>save(r,'Dismissed',r.items)
@@ -71,13 +110,23 @@ function show(){
    }
    const remove=document.createElement('button');remove.textContent='×';remove.onclick=()=>block.remove()
    const input=document.createElement('input');input.value=e.detail||'';input.placeholder='What changed and where?'
-   block.append(remove,input);$('fields').append(block)
+   block.append(remove,input)
+   for(const [name,placeholder] of Object.entries({asset:'Known asset ID (optional)',color:'Color',from:'Initial location',to:'Final location'})){
+    const field=document.createElement('input')
+    field.name=name;field.className='meta';field.placeholder=placeholder;field.value=e[name]||''
+    block.append(field)
+   }
+   const separate=document.createElement('input');separate.type='checkbox';separate.checked=!!e.separate
+   const label=document.createElement('label');label.append(separate,' Count separately from previous window')
+   block.append(label);$('fields').append(block)
   }
   r.items.length?r.items.forEach(add):add()
   $('more').onclick=()=>add()
   $('confirm').onclick=()=>save(r,'Confirmed',Array.from($('fields').children,b=>{
    const [object,action,direction,,detail]=b.children
-   return {object:object.value,action:action.value,direction:direction.value,detail:detail.value}
+   return {object:object.value,action:action.value,direction:direction.value,detail:detail.value,
+    ...Object.fromEntries([...b.querySelectorAll('.meta')].map(x=>[x.name,x.value.trim()])),
+    separate:b.querySelector('[type=checkbox]').checked}
   }))
  }
 }
@@ -100,15 +149,29 @@ async function load(){
   r.times=JSON.parse(r.times);r.at=clip.start+r.times[0];r.camera=clip.camera;r.name=clip.name
   r.tags=JSON.parse(r.tags);r.items=JSON.parse(r.revised||r.events)
  }
+ const prior=$('source').value
+ const cameras=[...new Set(next.clips.map(c=>c.camera))]
+ if(JSON.stringify(cameras)!==$('source').dataset.cameras){
+  $('source').replaceChildren(new Option('All cameras',''),...cameras.map(c=>new Option(c,c)))
+  $('source').dataset.cameras=JSON.stringify(cameras)
+  $('source').value=prior
+ }
+ if(!data && next.preview){
+  $('upload').querySelector('p').textContent='Cloud preview. Video is copied to this workspace for scanning. Evidence images and reviews remain here. Use only recordings you can share.'
+ }
  data=next
- $('status').textContent='● Local · '+data.model+' · '+data.rows.filter(r=>['Queued','Analyzing'].includes(r.state)).length+' pending'
- $('log').innerText=data.clips.map(c=>c.camera+' · '+date(c.start)+' · '+c.name+' · '+c.state+(c.state==='Scanning'?' '+c.progress+'s':'')).join('\n')
+ $('status').textContent=(data.preview?'Cloud · ':'Local · ')+data.model+' · '+data.rows.filter(r=>['Queued','Analyzing'].includes(r.state)).length+' pending'
+ $('log').innerText=data.clips.map(c=>c.camera+' · '+(c.name==='OpenCV vtest.avi'?'Demo':date(c.start))+' · '+c.name+' · '+c.state+(c.state==='Scanning'?' '+c.progress+'s':'')).join('\n')
  $('training').textContent='Current model trained on '+data.samples+' reviews.'
  render()
  }catch(e){$('notice').textContent='Cannot read local index. Check app.py.'}
 }
 $('list').onclick=e=>{const b=e.target.closest('button');if(b){selected=Number(b.dataset.id);show()}}
-for(const id of ['view','range','query'])$(id).oninput=()=>{if(data)render()}
+$('answers').onclick=e=>{
+ if(e.target.dataset.ref){selected=Number(e.target.dataset.ref);show();$('detail').scrollIntoView({behavior:'smooth'})}
+}
+document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{$('query').value=b.textContent;render()})
+for(const id of ['view','range','query','source'])$(id).oninput=()=>{if(data)render()}
 $('add').onclick=()=>$('upload').showModal()
 $('cancel').onclick=()=>$('upload').close()
 $('learn').onclick=()=>$('prefs').showModal()

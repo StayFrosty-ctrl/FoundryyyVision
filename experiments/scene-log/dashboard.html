@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FoundryyyVision · Scene explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101213;color:#f3f5f3;font:14px/1.48 Inter,system-ui,sans-serif;--green:#c1f871;--line:#303436;--dim:#a2aaad}
+header{border-bottom:1px solid var(--line);background:#141617}nav,main{max-width:1510px;margin:auto;padding:0 4%}nav,.row,.wrap,.between,.brand,button,a{display:flex;align-items:center;gap:10px}.between,nav{justify-content:space-between}nav{min-height:74px}.wrap{flex-wrap:wrap}.brand{font-weight:700;letter-spacing:-.8px;font-size:20px}.brand svg{width:35px;height:35px}.brand span{color:var(--green)}a{color:inherit;text-decoration:none}button,a,input,select{font:inherit;color:inherit}button,.btn,select,input{cursor:pointer;background:#212526;border:1px solid #383d3e;border-radius:9px;padding:10px 15px;font-weight:530}button:hover,.btn:hover,select:hover{border-color:var(--green)}.cta,.active{color:#142006;background:var(--green);border-color:var(--green)}.cta{font-weight:650}input{flex:1;min-width:180px;cursor:text}main{padding-top:30px;padding-bottom:70px}small,.dim{color:var(--dim)}small{font-size:12px}.mono,.kicker,time{font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}.kicker{font-size:11px;letter-spacing:1.5px;color:var(--green);text-transform:uppercase}h1,h2,p{margin:0}h1{letter-spacing:-1.7px;font-weight:570;font-size:clamp(28px,3vw,40px)}h2{font-size:17px;letter-spacing:-.4px;font-weight:600}h3{font-size:16px;margin:7px 0}.search{margin:20px 0 12px;display:flex;gap:9px;flex-wrap:wrap}.search input{background:#191c1d;padding:14px 18px}.grid{margin-top:20px;display:grid;grid-template-columns:minmax(0,1.97fr) minmax(320px,1fr);gap:20px}section{border:1px solid var(--line);background:#191c1d;border-radius:16px;overflow:hidden;min-width:0}.pad{padding:18px 21px}.top{padding:15px 19px;border-bottom:1px solid var(--line)}.lights{width:7px;height:7px;background:var(--green);box-shadow:0 0 0 4px #b2ef6720;border-radius:50%}.pill{border-radius:6px;padding:4px 8px;font-size:12px;color:var(--green);background:#b1ed7015}#photo{aspect-ratio:16/9;position:relative;background:#080909 center/200% 200% no-repeat;overflow:hidden}
+#photo:after{content:'';position:absolute;inset:0;background:linear-gradient(#0005,transparent 21%,transparent 78%,#0008);pointer-events:none}
+#photo .mono{position:absolute;z-index:3;left:16px;bottom:14px;color:white;background:#090a0bc7;padding:5px 10px;border-radius:5px}
+.box{position:absolute;border:1.5px solid var(--c);box-shadow:0 0 0 1px #1115;background:#c5ff720b;z-index:1}.box span{position:absolute;left:-1px;top:-17px;color:#0a1b17;font:bold 10px monospace;background:var(--c);padding:2px 4px;white-space:nowrap}
+#toggle{font-size:12px;padding:6px 11px}.film{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:15px}.film button,.thumb{position:relative;aspect-ratio:16/9;background-color:black;background-size:200% 200%;border-radius:7px;border:2px solid transparent;overflow:hidden}.film .on{border-color:var(--green)}time{font-size:11px;background:#101213da;padding:2px 5px;border-radius:3px;position:absolute;bottom:4px;right:4px}
+#feed{max-height:550px;overflow:auto}#feed button{width:100%;border:none;border-radius:0;border-bottom:1px solid var(--line);padding:18px;text-align:left;background:none;gap:14px}#feed button:hover,#feed .selected{background:#c1f8710c;box-shadow:inset 3px 0 var(--green)}.thumb{width:27%;flex-shrink:0}.line{font-size:13px;line-height:1.5;font-weight:450;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.over{font-size:11px;color:var(--green);font-family:monospace;margin-bottom:5px}.info{border-top:1px solid var(--line);padding:16px 20px}.info p{font-size:15px}.info a{color:var(--green);font-size:13px;white-space:nowrap}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}.steps div{padding:19px;background:#191c1d}.steps p{font-size:13px;color:var(--dim)}#pipeline{margin-top:20px}#report{color:#c4cace}#report strong{color:var(--green)}.links a{color:#bec4c4;margin:0 12px}.links a:hover{color:white}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.links{display:none}#feed{max-height:410px}.thumb{max-width:100px}.steps{grid-template-columns:1fr 1fr}.grid section{min-width:0}}
+@media(max-width:620px){nav{min-height:64px}.brand{font-size:17px}.brand svg{width:26px}.cta{font-size:12px;padding:9px}.search input{flex-basis:100%}.search select{max-width:47%;padding:9px}.grid{gap:12px}.top,.pad,.info,.steps div{padding:12px}#model{display:none}main{padding-top:19px}.box span{font-size:8px;top:-13px;padding:1px}.film{padding:8px;gap:5px}time{font-size:9px}.info .between{flex-wrap:wrap}#photo .mono{font-size:10px;bottom:5px;left:6px}h2{font-size:15px}}
+</style>
+<header><nav>
+<div class=brand><svg viewBox="0 0 40 40" fill="none" stroke="#c1f871" stroke-width="3"><path d="M3 15V4h11m12 0h11v11m0 10v11H26M14 36H3V25"/><path d="M9 20l11-8 11 8-11 8z"/><circle cx="20" cy="20" r="3" fill="#c1f871"/></svg><div>Foundryyy<span>Vision</span></div></div>
+<div class="row links"><a href="#feed">Events</a><a href="#pipeline">How it works</a><a href="/review">Review & train →</a></div>
+<a class="btn cta" href="/review#upload">＋ Add recording</a></nav></header>
+<main>
+<div class=between><div><div class=kicker id=mode>VIDEO INTELLIGENCE</div><h1>Scene explorer</h1></div><div class=row id=model><span class=lights></span><span id=runtime></span></div></div>
+<div class=search><input id=q type=search placeholder="Search events, e.g. Did the garbage bin move in the past two days?" aria-label="Search events"><select id=cam aria-label="Camera"></select><select id=period aria-label="Date range"><option value=0>All dates</option><option value=1>Last 24 hours</option><option value=2>Last 48 hours</option><option value=7>Last 7 days</option></select></div>
+<div id=report aria-live=polite>Reading event index…</div>
+<div class=grid>
+<section>
+<div class="between top"><h2 id=title>Evidence viewer</h2><button class=active id=toggle>▣ &nbsp; Detections on</button></div>
+<div id=photo></div><div class=film id=film></div>
+<div class=info><div class=between><div id=tags class=wrap></div><a href=/review id=review>Review event →</a></div>
+<p id=caption style="margin:12px 0 5px"></p><small id=credit></small></div>
+</section>
+<section><div class="between top"><h2>Activity timeline</h2><span class=pill id=count></span></div><div id=feed></div>
+<div class=info><small id=foot></small></div></section></div>
+<section id=pipeline><div class="between top"><h2>How this frame was analyzed</h2><small id=source></small></div>
+<div class=steps>
+<div><span class=kicker>01 / FFmpeg</span><h3>Sample frames</h3><p>Decode the recording at two samples per second. Audio is excluded.</p></div>
+<div><span class=kicker>02 / OpenCV</span><h3>Find changes</h3><p id=motion></p></div>
+<div><span class=kicker>03 / NanoDet</span><h3>Tag objects</h3><p id=detect></p></div>
+<div><span class=kicker>04 / Event log</span><h3>Describe activity</h3><p id=semantic></p></div>
+</div></section>
+<div class="between wrap" style="margin-top:18px"><a class=btn href="/review">Review, correct & export →</a><small>Counts depend on camera coverage, detection quality and review.</small></div>
+</main>
+<script src="/history.js"></script><script>
+const $=id=>document.getElementById(id)
+const text=(id,value)=>$(id).textContent=value
+const node=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;e.textContent=value;return e}
+const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')+(t%1?'.5':'')
+const bg=(el,id,n)=>{el.style.backgroundImage='url(/image/'+id+')';el.style.backgroundPosition=(n%2?'100%':'0%')+' '+(n>1?'100%':'0%')}
+let rows=[],selected,frame=0,boxes=[],visible=true,signature='',shown=[],brief=[]
+function render(){
+ const q=$('q').value.trim(), days=$('period').value
+ const input=rows.filter(r=>!$('cam').value||r.camera===$('cam').value)
+ const f=History.parse(q,days,Date.now()/1000)
+ const matches=History.search(input,q,days)
+ const refs=new Set(matches.flatMap(m=>m.evidence))
+ shown=input.filter(r=>q?refs.has(r.id):r.at>=f.from&&r.at<=f.to&&!['Dismissed','Filtered'].includes(r.state))
+ const n=matches.filter(e=>e.state==='Confirmed').length
+ const pending=input.filter(r=>['Analyzing','Queued','Model error'].includes(r.state)&&r.at>=f.from&&r.at<=f.to).length
+ text('report',matches.length?n+' confirmed · '+(matches.length-n)+' unverified '+(f.returns?'return pairs':f.location?'location histories':'events')+'   /   '+pending+' unresolved windows':'No matching events recorded yet. '+pending+' windows unresolved.')
+ brief=matches
+ text('count',shown.length+' windows')
+ text('foot','Each range opens four snapshots. Scores refer to objects only.')
+ if(shown.length&&shown.every(r=>r.name==='OpenCV vtest.avi')){
+  text('foot','OpenCV sample · Five manually reviewed windows. Only 00:00–00:16 includes Qwen output. Scores refer to objects only.')
+  text('report','Public sample · 5 reviewed segments of continuous pedestrian activity · '+shown.length+' matching windows')
+ }
+ if(!shown.some(r=>r.id===selected)) {selected=shown[0]?.id;frame=0}
+ const feed=$('feed');feed.replaceChildren()
+ for(const r of shown){
+  const b=node('button','', ''), preview=node('div','thumb',''), body=node('div','','')
+  bg(preview,r.id,1)
+  body.append(node('div','over',clock(r.times[0])+' – '+clock(r.times[3])+' · '+r.state))
+  body.append(node('div','line',r.items[0]?.detail||r.tags.join(' · ')||'Motion detected'))
+  b.append(preview,body);b.dataset.id=r.id;b.onclick=()=>{selected=r.id;frame=0;select()}
+  feed.append(b)
+ }
+ if(!shown.length)feed.append(node('p','pad','No footage matches this view. Clear filters or add a recording.'))
+ select()
+}
+async function select(){
+ const r=shown.find(x=>x.id===selected)
+ document.querySelectorAll('#feed button').forEach(b=>b.classList.toggle('selected',+b.dataset.id===selected))
+ boxes=[]
+ $('film').replaceChildren()
+ $('photo').style.backgroundImage='none'
+ for(const id of ['tags','caption','credit','source','motion','detect','semantic','photo'])text(id,'')
+ $('review').href='/review'
+ text('title',r?.camera||'Evidence viewer')
+ if(!r)return
+ $('review').href='/review#event-'+r.id
+ text('source',r.name)
+ text('motion','Align adjacent views, then group sustained motion. This window spans '+(r.times[3]-r.times[0])+' seconds.')
+ text('semantic',r.model==='manual'?'Manually labeled demonstration. Review the sampled views to check the label.':r.model?'Model used · '+r.model+'. '+r.state+'.':'Awaiting a local vision model or manual review.')
+ text('credit',r.name==='OpenCV vtest.avi'?(r.model==='manual'?'Manual example · OpenCV vtest.avi':'Reviewed Qwen example · OpenCV vtest.avi'):r.state+' · '+(r.model||'Motion analysis')+' · '+new Date(r.at*1000).toLocaleString())
+ const paired=brief.find(m=>m.evidence.includes(r.id)&&(m.arrival||m.baseline!==undefined))
+ text('caption',paired?.detail||[...new Set(r.items.map(x=>x.detail))].join(' ')||'Motion detected. Activity description pending.')
+ for(let i=0;i<4;i++){
+  const b=node('button','','')
+  bg(b,r.id,i);b.append(node('time','',clock(r.times[i])))
+  b.onclick=()=>{frame=i;paint(r)}
+  $('film').append(b)
+ }
+ paint(r)
+ const res=await fetch('/boxes/'+r.id)
+ const next=await res.json()
+ if(selected===r.id){boxes=next;paint(r)}
+}
+function paint(r){
+ if(!r)return
+ const view=$('photo');view.replaceChildren()
+ bg(view,r.id,frame)
+ view.append(node('div','mono',clock(r.times[frame])+'   /   FRAME 0'+(frame+1)))
+ ;[...$('film').children].forEach((b,i)=>b.classList.toggle('on',i===frame))
+ const active=boxes.filter(d=>d.frame===frame)
+ text('detect',active.length+' detections in this frame. Scores describe class matches, not identity or intent.')
+ $('tags').replaceChildren()
+ for(const tag of new Set(active.map(d=>d.label)))$('tags').append(node('span','pill',tag+' × '+active.filter(d=>d.label===tag).length))
+ if(!active.length)text('tags','No boxes recorded')
+ if(!visible)return
+ for(const d of active){
+  const [x,y,u,v]=d.box,b=node('div','box','')
+  b.style.cssText='left:'+100*x+'%;top:'+100*y+'%;width:'+100*(u-x)+'%;height:'+100*(v-y)+'%;--c:'+(d.label==='person'?'#c1f871':'#79ddff')
+  const label=node('span','',d.label+' '+Math.round(d.score*100)+'%')
+  if(x>.8)label.style.cssText='right:0;left:auto'
+  if(y<.08)label.style.top='100%'
+  b.append(label);view.append(b)
+ }
+}
+$('toggle').onclick=()=>{visible=!visible;$('toggle').classList.toggle('active',visible);text('toggle','▣  Detections '+(visible?'on':'off'));paint(shown.find(r=>r.id===selected))}
+for(const k of ['cam','period','q'])$(k).oninput=render
+async function load(){
+ try{
+ const res=await fetch('/index'), raw=await res.text()
+ if(raw===signature)return
+ const data=JSON.parse(raw), clips=new Map(data.clips.map(c=>[c.id,c]))
+ const prev=$('cam').value
+ $('cam').replaceChildren(new Option('All cameras',''),...[...new Set(data.clips.map(c=>c.camera))].map(c=>new Option(c,c)))
+ $('cam').value=prev
+ rows=data.rows.map(r=>{const c=clips.get(r.clip), times=JSON.parse(r.times)
+ return {...r,times,name:c.name,camera:c.camera,at:c.start+times[0],items:JSON.parse(r.revised||r.events),tags:JSON.parse(r.tags)}
+ }).sort((a,b)=>b.at-a.at)
+ text('runtime',data.model+' · configured')
+ text('mode',data.preview?'Cloud preview  /  '+data.clips.length+' recordings':'Local analysis  /  '+data.clips.length+' recordings')
+ render();signature=raw
+ }catch(e){text('report','Index unavailable. Retrying shortly.')}
+ finally{setTimeout(load,5000)}
+}
+load()
+</script></html>

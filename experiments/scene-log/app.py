@@ -20,7 +20,12 @@ if "cloud" in MODEL.lower():
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
-HOST = '127.0.0.1:8770'
+PREVIEW = os.environ.get('CODEX_PREVIEW_HOST')
+HOST = PREVIEW or '127.0.0.1:8770'
+ORIGIN = ('https://' if PREVIEW else 'http://')+HOST
+ALLOWED = {HOST}
+if PREVIEW:
+    ALLOWED.update({'127.0.0.1:3000','localhost:3000'})
 scan_lock = threading.Lock()
 
 
@@ -50,23 +55,28 @@ def setup():
         """)
 
 
-def scan(path, clip):
+        if 'boxes' not in {r[1] for r in c.execute('PRAGMA table_info(windows)')}:
+            c.execute("ALTER TABLE windows ADD COLUMN boxes TEXT DEFAULT '[]'")
+
+
+def scan(path, clip, temporary=True):
     def progress(t):
         with db() as c:
             c.execute('UPDATE clips SET progress=? WHERE id=?', (t, clip))
     try:
-        detect = fast.tags()
+        detect = fast.tags(with_boxes=True)
         for times, jpeg in engine.windows(engine.frames(path), progress):
-            tags = detect(jpeg)
+            tags,boxes = detect(jpeg)
             with db() as c:
-                c.execute("INSERT INTO windows(clip,times,jpg,tags,features,state) VALUES(?,?,?,?,?,'Queued')",
-                          (clip, json.dumps(times), jpeg, json.dumps(tags),json.dumps(learn.features(jpeg,tags))))
+                c.execute("INSERT INTO windows(clip,times,jpg,tags,boxes,features,state) VALUES(?,?,?,?,?,?,'Queued')",
+                          (clip, json.dumps(times), jpeg, json.dumps(tags),json.dumps(boxes),json.dumps(learn.features(jpeg,tags))))
         state = 'Indexed'
     except Exception as e:
         print('Scan error', e)
         state = 'Decode error'
     finally:
-        path.unlink(missing_ok=True)
+        if temporary:
+            path.unlink(missing_ok=True)
         scan_lock.release()
     with db() as c:
         c.execute('UPDATE clips SET state=? WHERE id=?', (state, clip))
@@ -108,6 +118,9 @@ def review(c, data):
     if not isinstance(events, list) or len(events)>8 or (not events and state=='Confirmed'):
         raise ValueError()
     for e in events:
+        if not isinstance(e,dict) or any(not isinstance(e.get(key,''),str)
+                                         for key in ('asset','color','from','to')):
+            raise ValueError()
         if (e['object'] not in engine.OBJECTS or e['action'] not in engine.ACTIONS
                 or e['direction'] not in engine.MOTION or not isinstance(e['detail'], str)):
             raise ValueError()
@@ -124,14 +137,18 @@ class App(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'")
         self.end_headers()
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.headers.get('Host') != HOST:
+        if self.headers.get('Host') not in ALLOWED:
             return self.send_error(403)
+        if self.path == '/history.js':
+            return self.reply((ROOT / 'history.js').read_bytes(), 200, 'text/javascript')
         if self.path == '/':
+            return self.reply((ROOT / 'dashboard.html').read_bytes(),200,'text/html; charset=utf-8')
+        if self.path == '/review':
             return self.reply((ROOT / 'index.html').read_bytes(), 200, 'text/html; charset=utf-8')
         with db() as c:
             if self.path == '/index':
@@ -141,9 +158,13 @@ class App(BaseHTTPRequestHandler):
                 weights = json.loads(trained['weights']) if trained else []
                 for r in rows:
                     r['rank'] = sum(x*y for x,y in zip(weights,json.loads(r.pop('features'))))
-                return self.reply(dict(clips=clips, rows=rows, model=MODEL,
+                return self.reply(dict(clips=clips, rows=rows, model=MODEL, preview=bool(PREVIEW),
                     samples=trained['samples'] if trained else 0, objects=engine.OBJECTS,
                     actions=engine.ACTIONS,directions=engine.MOTION))
+            if self.path.startswith('/boxes/'):
+                row = c.execute('SELECT boxes FROM windows WHERE id=?',(self.path[7:],)).fetchone()
+                if row:
+                    return self.reply(json.loads(row[0]))
             if self.path.startswith('/image/'):
                 row = c.execute('SELECT jpg FROM windows WHERE id=?', (self.path[7:],)).fetchone()
                 if row:
@@ -151,7 +172,7 @@ class App(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if self.headers.get('Origin') != 'http://'+HOST or self.headers.get('Host') != HOST:
+        if self.headers.get('Origin') != ORIGIN or self.headers.get('Host') not in ALLOWED:
             return self.send_error(403)
         try:
             size = int(self.headers['Content-Length'])
@@ -208,10 +229,10 @@ class App(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    server = ThreadingHTTPServer(('127.0.0.1', 8770), App)
+    server = ThreadingHTTPServer(('0.0.0.0',3000) if PREVIEW else ('127.0.0.1',8770), App)
     setup()
     for leftover in DATA.glob('*.upload'):
         leftover.unlink()
     threading.Thread(target=worker, daemon=True).start()
-    print('Open http://' + HOST)
+    print('Open '+ORIGIN)
     server.serve_forever()
