@@ -27,7 +27,7 @@ async function infer({pixels,w,h}){
    let k=0
    for(let j=1;j<80;j++)if(scores.data[80*i+j]>scores.data[80*i+k])k=j
    const score=scores.data[80*i+k],label=labels[k]
-   if(!label||score<(label==="dog" ? .72:.45))continue
+   if(!label||score<(label==="dog" ? .72:label==="person" ? .22:.45))continue
    const [l,t,r,b]=[0,1,2,3].map(d=>{
     let sum=0,val=0
     for(let j=0;j<8;j++){const p=Math.exp(distances[i*32+d*8+j]);sum+=p;val+=p*j}
@@ -53,6 +53,9 @@ onmessage=async ({data})=>{
    if(!res.ok)throw Error('Model unavailable')
    model=await ort.InferenceSession.create(new Uint8Array(await res.arrayBuffer()),{executionProviders:['wasm'],logSeverityLevel:3})
    postMessage({ready:true})
-  }else postMessage({id:data.id,t:data.t,boxes:await infer(data)})
+  }else{
+   const all=await infer(data)
+   postMessage({id:data.id,t:data.t,boxes:all.filter(b=>b.score>=.45),support:all.filter(b=>b.score<.45)})
+  }
  }catch(e){postMessage({error:String(e)})}
 }

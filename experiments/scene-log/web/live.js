@@ -14,7 +14,7 @@ function reviewedEvents(){
  if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
  return result
 }
-let motionCache=null
+let motionCache=null,arms=typeof sampleArms!=="undefined"?sampleArms:[]
 function motionReport(frames,rules){
  const mode=$('motionView').value||'combined'
  const key=mode==='base'?'base':'reviewed'
@@ -26,8 +26,10 @@ function motionReport(frames,rules){
   motionCache={key,tracked,hits:MotionTCN.detect(sequence,motionWeights[key])}
  }
  const neural=motionCache.hits
- const candidates=mode==='rules'?rules:mode==='combined'?MotionTCN.merge(rules,neural):neural
- return {neural,candidates,model:key,tracked}
+ const extra=mode==='combined'&&typeof extraMotion==='function'?
+  (motionCache.extra??=extraMotion(MotionTCN.regularize(frames),[...rules,...neural],associate,MotionTCN,motionWeights[key])):[]
+ const candidates=mode==='rules'?rules:mode==='combined'?MotionTCN.merge(rules,neural).concat(extra).sort((a,b)=>a.start-b.start):neural
+ return {neural,candidates,model:key,tracked,recovered:extra.length}
 }
 function currentBrief(){
  const reviewed=reviewedEvents()
@@ -119,7 +121,7 @@ function readyFrame({data}){
  ticks.push(performance.now())
  if(inspectionActive)return
  const {width,height}=detailCanvas
- const item={...pending,boxes:data.boxes,items:smallItems(detailCtx.getImageData(0,0,width,height).data,width,height,data.boxes)}
+ const item={...pending,boxes:data.boxes,support:data.support||[],items:smallItems(detailCtx.getImageData(0,0,width,height).data,width,height,data.boxes)}
  motionCache=null; samples.set(Math.floor(item.t*10),item)
  dirty=true
  if(scanning){
@@ -158,6 +160,7 @@ function report(){
  if(summary.flags.length)marker('Zone flag',summary.flags[0].start)
  updateChapters(summary)
  interactionList(summary)
+ armList()
  say('itemsText',summary.objects||'No repeated bright shapes found yet.')
  $('items').replaceChildren()
  for(const hit of summary.details.slice(0,12)){
@@ -190,6 +193,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
+ arms=[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
  asked="";say("answer","");motionCache=null;samples.clear();invalidate();dirty=true;report()
@@ -245,7 +249,7 @@ for(const id of ['kind','threshold','filter'])$(id).onchange=()=>{dirty=true;rep
 $('save').onclick=()=>{
  report()
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),sampled:samples.size,reviews:reviewExamples(),events},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),duration:v.duration,armCandidates:arms,poseFrames:MotionTCN.regularize([...samples.values()].sort((a,b)=>a.t-b.t)).map(f=>({t:f.t,cut:f.cut,boxes:f.boxes.filter(b=>b.label==='person')})),sampled:samples.size,reviews:reviewExamples(),events},null,2)],{type:'application/json'}))
  a.download='scene-activity.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 v.onloadedmetadata=()=>{dirty=true;layout();$('seek').max=v.duration;v.playbackRate=Number($('speed').value)}
@@ -365,7 +369,17 @@ function updateChapters(summary){
  }
  if(!reel.length)say('chapters','No highlights detected yet.')
  const queryScene=routeKind(asked)?{...summary,encounters:summary.candidates.filter(e=>!decisions.has(reviewKey(e)))}:summary
- const response=asked?queryFootage(asked,queryScene,events,samples,v.duration):null
+ let response=asked?queryFootage(asked,queryScene,events,samples,v.duration):null
+ if(/size change|closer to the camera|toward the camera/.test(asked)){
+  const peak=summary.candidates.find(e=>e.kind==='sizePeak'&&!decisions.has(reviewKey(e)))
+  response={answer:peak?'Apparent size rises and falls near '+time(peak.t)+'. Check posture and camera motion.':'No pending size change in this review mode.',t:peak?.t}
+ }
+ if(/wrist|arm movement|reach(ed|ing)? toward/.test(asked)){
+  const priority=arms.filter(e=>e.steady&&!decisions.has(reviewKey(e)))
+  response={answer:!arms.length?'No arm estimates loaded.':priority.length?
+   'Review estimated wrist proximity at '+priority.slice(0,5).map(e=>e.t.toFixed(1)+'s').join(', ')+'. Contact remains unverified.':
+   'No pending stationary wrist matches. Moving events can be missed.',t:priority[0]?.t}
+ }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
  if(response)say('answer',(summary.coverage<99.99?'Partial view. ':'')+response.answer)
@@ -373,6 +387,7 @@ function updateChapters(summary){
 function seedDemo(){
  motionCache=null
  if(currentURL)return
+ arms=typeof sampleArms!=='undefined'?sampleArms:[]
  for(const [i,item] of sampleFrames.entries())samples.set(Math.floor(item.t*10),{...item,items:sampleItems[i]})
  dirty=true;report()
 }
@@ -395,11 +410,11 @@ function stopInspect(){
 function interactionList(s,offset=0){
  const list=$('pairs');list.replaceChildren()
  say('pairCount',s.candidates.length+' candidate windows')
- say('motionStatus',s.model==='unavailable'?'Model unavailable · showing rules':s.neural.length+(s.tracked?' tracked model flags · ':' model flags · ')+(s.model==='base'?'Simulated paths only':'Trained with 12 additional reviews')+'. Model-only flags require confirmation before entering the summary.')
+ say('motionStatus',s.model==='unavailable'?'Model unavailable · showing rules':(s.recovered?s.recovered+' additional movement checks · ':'')+s.neural.length+(s.tracked?' tracked model flags · ':' model flags · ')+(s.model==='base'?'Simulated paths only':'Trained with 12 additional reviews')+'. Model-only flags require confirmation before entering the summary.')
  for(const hit of s.candidates.slice(offset,offset+24)){
   const button=document.createElement('button')
   const key=reviewKey(hit)
-  button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+({return:'Double-back',approach:'Approach',separation:'Close pass'}[hit.kind]||'Nearby')+' · '+(hit.t??hit.start).toFixed(1)+'s'
+  button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+({sizePeak:'Size change',return:'Double-back',approach:'Approach',separation:'Close pass'}[hit.kind]||'Nearby')+' · '+(hit.t??hit.start).toFixed(1)+'s'
   button.disabled=scanning
   if(hit.source)button.textContent+=' · '+hit.source
   button.onclick=()=>{focus={...hit,key};inspectPair()}
@@ -417,15 +432,15 @@ function inspectPair(){
  if(!focus||scanning)return
  stopReel();stopInspect();v.pause()
  $('inspect').hidden=false
- $('confirm').hidden=!!focus.object||focus.kind==='return'
+ $('confirm').hidden=!!focus.object||['return','sizePeak'].includes(focus.kind)
  $('motion').hidden=$('reject').hidden=!!focus.object
- $('motion').textContent='Mark '+({return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
+ $('motion').textContent='Mark '+({sizePeak:'size change',wrists:'wrist proximity',reach:'reach',return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
  priorSpeed=v.playbackRate
  inspectionActive=true
  until=Math.min(v.duration,focus.end+(focus.kind==='approach'?2.5:1.25))
  v.currentTime=Math.max(0,focus.start-1)
  v.playbackRate=.5
- say('verdict',focus.object?'Review candidate item at half speed.':'Check the movement at half speed. Review labels last for this session.')
+ say('verdict',focus.kind==='sizePeak'?'Person appears larger and then smaller. Check for a turn, posture change or zoom.':focus.object?'Review candidate item at half speed.':'Check the movement at half speed. Review labels last for this session.')
  v.play().catch(()=>{stopInspect();say('verdict','Tap replay to try again.')})
  $('inspect').scrollIntoView({block:'center',behavior:'smooth'})
 }
@@ -485,4 +500,31 @@ $('undoMiss').onclick=()=>{
 $('motionView').onchange=()=>{
  stopInspect();focus=null;$('inspect').hidden=true
  dirty=true;report()
+}
+
+function armList(){
+ const priority=arms.filter(e=>e.steady)
+ say('armCount',arms.length?priority.length+' priority · '+arms.length+' total':'No pose report')
+ $('armHits').replaceChildren();$('armOther').replaceChildren()
+ for(const e of arms){
+  const key=reviewKey(e),b=document.createElement('button')
+  b.disabled=scanning
+  b.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+(e.kind==='wrists'?'Wrists':'Reach')+' · '+e.t.toFixed(1)+'s'
+  b.onclick=()=>{focus={...e,key};inspectPair()}
+  $(e.steady?'armHits':'armOther').append(b)
+ }
+}
+$('armFile').onchange=async ev=>{
+ const file=ev.target.files[0],source=currentURL
+ if(!file)return
+ try{
+  if(file.size>4000000)throw Error()
+  const data=JSON.parse(await file.text())
+  if(source!==currentURL||!Number.isFinite(v.duration))return
+  if(!Number.isFinite(data.duration)||Math.abs(data.duration-v.duration)>.3||
+     data.clip!==$('name').textContent||!Array.isArray(data.arms)||data.arms.length>3000||
+     !data.arms.every(e=>['reach','wrists'].includes(e.kind)&&[e.x,e.y,e.scale,e.start,e.end,e.t].every(Number.isFinite)&&
+       e.x>=0&&e.x<=1&&e.y>=0&&e.y<=1&&e.scale>0&&e.scale<=1&&e.start>=0&&e.start<=e.t&&e.t<=e.end&&e.end<=v.duration+.1))throw Error()
+  arms=data.arms;dirty=true;report();say('armNote','Loaded pose estimates.')
+ }catch{say('armNote','Check that the pose report matches this video.')}
 }

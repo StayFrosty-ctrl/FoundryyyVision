@@ -6,7 +6,7 @@ const ort=ctx.ort
 ctx.importScripts=()=>{}
 ctx.self=ctx;ctx.location.href='https://example.org/detect.js'
 ctx.fetch=async url=>new Response(fs.readFileSync(String(url).endsWith('.onnx')?'nano.onnx':'ort-wasm.wasm'),{headers:{'Content-Type':'application/wasm'}})
-ctx.postMessage=m=>{if(m.error)throw Error(m.error);if(!m.ready)results.push({t:m.t,boxes:m.boxes})}
+ctx.postMessage=m=>{if(m.error)throw Error(m.error);if(!m.ready)results.push({t:m.t,boxes:process.argv.includes("--support")?m.boxes.concat(m.support||[]):m.boxes})}
 const results=[]
 vm.runInContext(fs.readFileSync('detect.js','utf8'),ctx)
 ;(async()=>{

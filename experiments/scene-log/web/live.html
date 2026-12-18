@@ -95,6 +95,14 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 <div class="wrap" style="margin:12px 0"><label for=motionView>Review source</label>
 <select id=motionView><option value=combined>Rules + tracked model</option><option value=tracked>Tracked model only</option><option value=base>Model only · before feedback</option><option value=reviewed>Model only · after feedback</option><option value=rules>Rules only</option></select></div>
 <small id=motionStatus role=status></small>
+<div style="margin:14px 0;border-top:1px solid #34403c;padding-top:12px">
+<div class=between><b>Arm movement</b><small id=armCount></small></div>
+<p class=dim>Estimated wrists near each other while the pair stays in place. Review the replay for actual contact.</p>
+<div class=wrap id=armHits></div>
+<details><summary>More arm candidates and local analysis</summary>
+<small>Other reaches may include ordinary walking. For your own clip, run arms.py on the video and exported JSON, then load the resulting pose report.</small>
+<input type=file id=armFile accept=".json" aria-label="Local pose report"><small id=armNote role=status></small><div class=wrap id=armOther></div>
+</details></div>
 <div id=pairs class=wrap style="margin-top:12px"></div>
 <details style="margin-top:12px"><summary>Log a missed movement</summary>
 <p>Pause at the event and choose what you saw. Export JSON to keep your reviews and nearby person boxes. No video frames are exported.</p>
@@ -112,4 +120,4 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 </div>
 <div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
 </main>
-<script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>
+<script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>

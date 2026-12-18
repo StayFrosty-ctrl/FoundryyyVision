@@ -75,3 +75,32 @@ python temporal/test_review.py
 The optional score cutoff is an example for controlling local Qwen cost. With no pixel report, the cutoff applies to the trajectory model. Suppressing a Qwen request never removes a dashboard flag. The demo uses previously reviewed campus data in its motion checkpoint. For other recordings use the browser JSON exported alongside the matching video. Confirm the original timestamps and framing before interpreting any crop.
 
 In the 17-window campus run, shaking hands ranked 370th and 383rd in the two windows covering the greeting. Its best rank anywhere was 32nd. Zero windows passed the example 0.5 cutoff. This failed experiment supports retaining trajectory review independent of clip classification. It does not benchmark the official Transformers runtime.
+
+## Recovery tests and experimental arm review
+
+The combined mode now preserves weaker person boxes (0.22–0.45) separately. Strong observations must bracket a short gap before a weaker detection can support a trajectory. The original detector cutoff still applies to visible boxes and occupancy. The supplementary pass checks high-scoring turns and monotonic approaches to a previously stable pair. It cannot prove identity through occlusions. A distinct size-change flag identifies a large rise and fall in apparent height along a moving path. Posture or zoom can mimic this.
+
+Use the same videos as the [original pilot](../benchmark/MOTION.md). Run the detector as described there with an extra --support argument after the filename. Place outputs from the first 15 seconds in one directory. For later segments, add -ss 16 before -i for IDs 018, 024, 027, 041, 042, 056 and 059, writing to a different directory. Run from scene-log.
+
+```sh
+node temporal/recovery-test.cjs "$early"
+node temporal/recovery-test.cjs "$later" --later
+node temporal/size-test.cjs "$early" "$later"
+```
+
+| Evaluation | Strong tracks | All weak boxes | Selective recovery |
+| --- | --- | --- | --- |
+| 20 development segments | 2/5, 27 flags | 4/5, 150 flags | 4/5, 32 flags |
+| 7 later segments | 2/3, 20 flags | 1/3, 76 flags | 2/3, 23 flags |
+
+Counts cover the tracked model plus the indicated recovery logic, excluding generic rule and pose queues. These are time-and-location matches, not verified person identities. The recovered turn in 027 was at 7.75s and the approach in 042 at 1.75s. The original 024 pass annotation is uncertain after closer review. It remains scored as missed. The later probes were selected before scoring, after the recovery logic was fixed. The later windows reuse cameras. The approach windows matched in 024 and 042. In 059 the turn toward and away from the camera remained missed. A size-change heuristic developed after that miss raised one candidate at 26.25s across both sets. This is a replay aid, not a third correct classification. Neither dataset supplies a population accuracy estimate.
+
+### RTMPose-t
+
+For new clips, scan and export JSON from the player. Install onnxruntime==1.22.1 alongside the Python dependencies. Obtain the [official archive](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-t_simcc-body7_pt-body7_420e-256x192-026a1439_20230504.zip) and extract end2end.onnx. The script checks its SHA-256. Model weights are not redistributed.
+
+```sh
+python temporal/arms.py recording.mp4 scene-activity.json end2end.onnx > arms.json
+```
+
+Open the same recording and load arms.json under Arm movement. The sample includes cached results from raw detector outputs without captions. The pose script samples at approximately 8 Hz, infers shoulders and wrists around nearby boxes and prioritizes repeated 2D wrist proximity near a stable pair. Candidate windows can merge different people in crowds. Neither contact, a handshake nor a handoff follows from proximity. The first 20 seconds produced 34 reach windows including 10 repeated wrist matches, of which two met the stationary-pair criterion. These overlap the reviewed handshake and another ambiguous gesture. Visual inspection of 024 at 6s showed a gesture, and the system produced only a lower-priority reach. The fixed-pair criterion can miss moving interactions. Review all candidates before using examples for training.
