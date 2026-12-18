@@ -5,7 +5,8 @@ const detailCanvas=document.createElement('canvas'),detailCtx=detailCanvas.getCo
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 canvas.width=canvas.height=416
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
-let currentURL,visible=true,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
+let studio=null
+let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
 const decisions=new Map()
 let focus=null,until=0,priorSpeed=1,inspectionActive=false
 function reviewKey(e){return [e.kind||'pair',e.start,Math.round(e.x*20),Math.round(e.y*20)].join('-')}
@@ -59,7 +60,7 @@ function currentBrief(){
  }
  return result
 }
-function status(msg){say('load',msg)}
+function status(msg){say('load',msg);if(/unavailable|cannot|could not/i.test(msg))$('analysis').open=true}
 function fail(){
  if(scanning)finish(false)
 
@@ -79,6 +80,7 @@ function rect(b,cls){
 function paint(){
  layer.replaceChildren()
  if(zone)rect(zone,'zone')
+ studio?.paint()
  if(!visible)return
  for(const b of boxes){
   if($('layerSelect').value==='person'&&b.label!=='person')continue
@@ -148,6 +150,7 @@ function report(){
  activityRibbon($('ribbon'),samples,v.duration,events)
  const summary=currentBrief()
  say('brief',summary.summary)
+ studio?.render(summary)
  say('stats',samples.size+' sampled frames · '+Math.floor(summary.coverage)+'% of half-second intervals sampled')
  const markers=$('markers')
  markers.replaceChildren()
@@ -186,7 +189,7 @@ function report(){
   if(e.alert)button.className='warn'
   const line=document.createElement('span');line.className='mono dim'
   line.textContent=time(e.start)+' – '+time(e.end)+'   /   '+e.n+' samples'
-  button.append(line);button.onclick=()=>{if(scanning)return;stopReel();v.pause();v.currentTime=e.start;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
+  button.append(line);button.onclick=()=>{if(scanning)return;stopReel();v.pause();studio?.event(e);v.currentTime=e.start;$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
   list.append(button)
  }
  if(!shown.length)list.textContent='No matching intervals'
@@ -196,6 +199,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
+ studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -209,6 +213,7 @@ function load(src,name){
  zone=null;draw(false);reset();say('name',name);v.src=src;v.load()
  say('provenance',currentURL?'On-device analysis · Session only':'Precomputed sample · NanoDet at 2 Hz')
  if(!currentURL)seedDemo()
+ studio?.loaded()
 }
 $('layerSelect').onchange=paint
 $('ribbon').onclick=e=>{
@@ -224,7 +229,7 @@ function point(e){
  const r=layer.getBoundingClientRect(),clamp=n=>Math.max(0,Math.min(1,n))
  return {x:clamp((e.clientX-r.left)/r.width),y:clamp((e.clientY-r.top)/r.height)}
 }
-layer.onpointerdown=e=>{if(drawing){anchor=point(e);layer.setPointerCapture(e.pointerId)}}
+layer.onpointerdown=e=>{if(studio?.place(e))return;if(drawing){anchor=point(e);layer.setPointerCapture(e.pointerId)}}
 layer.onpointermove=e=>{
  if(!anchor)return
  const p=point(e)
@@ -238,9 +243,9 @@ layer.onpointerup=e=>{
  draw(false);paint();dirty=true;report()
 }
 layer.onpointercancel=()=>{zone=null;draw(false);paint();dirty=true}
-$('draw').onclick=()=>{v.pause();draw(!drawing)}
+$('draw').onclick=()=>{v.pause();studio?.cancel();draw(!drawing);if(drawing)$('stage').scrollIntoView({block:'center'})}
 $('clear').onclick=()=>{zone=null;draw(false);paint();dirty=true}
-$('show').onclick=()=>{visible=!visible;$('show').classList.toggle('active',visible);say('show',visible?'Boxes on':'Boxes off');paint()}
+$('show').onclick=()=>{visible=!visible;$('show').setAttribute('aria-pressed',visible);$('show').classList.toggle('active',visible);say('show',visible?'Boxes on':'Boxes off');paint()}
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=e=>{const f=e.target.files[0];if(f)load(URL.createObjectURL(f),f.name);e.target.value=''}
 $('sample').onclick=()=>load('sample.mp4','Campus crossing · 20s')
@@ -275,6 +280,7 @@ setInterval(()=>{
 setInterval(()=>{
  $('needle').style.left=(100*v.currentTime/(v.duration||1))+'%'
  $('seek').value=v.currentTime
+ studio?.clock()
  say('stamp',time(v.currentTime)+' / '+time(v.duration||0))
  if(last>=0&&v.currentTime-last>.8&&boxes.length){boxes=[];paint();say('tags','Updating…')}
  scan()
@@ -316,10 +322,11 @@ function advance(){
 $('full').onclick=()=>{
  if(scanning){finish(false);return}
  if(!ready||!Number.isFinite(v.duration)||v.duration<=0){status('Wait for the video to load.');return}
- stopInspect();stopReel();restore=v.currentTime
+ studio?.cancel();stopInspect();stopReel();restore=v.currentTime
  v.pause();draw(false);invalidate();asked=$('question').value.toLowerCase().trim()
  scanning=true;position=0;total=Math.ceil(v.duration*2)
  for(const k of ['sample','choose','play','reset','seek','draw'])$(k).disabled=true
+ $('analysis').open=true;
  $('meter').hidden=false;$('meter').max=total;$('meter').value=0
  say('full','Stop scan');advance()
 }
@@ -354,7 +361,7 @@ v.addEventListener('timeupdate',()=>{
  if(playingReel>=0&&!v.seeking&&!v.paused&&v.currentTime>=playedTo-.08)playChapter(playingReel+1)
 })
 v.addEventListener('ended',stopReel)
-$('queryJump').onclick=()=>jumpTo(queryTime)
+$('queryJump').onclick=()=>studio?studio.query(queryTime):jumpTo(queryTime)
 function updateChapters(summary){
  if(playingReel<0)reel=Number.isFinite(v.duration)?chapters(summary,events,v.duration):[]
  $('reel').disabled=scanning||!reel.length
@@ -401,6 +408,7 @@ $('contact').ontoggle=()=>{
  else $('crop').pause()
 }
 if(location.hash==='#handshake'){
+ $('advanced').open=true
  $('contact').open=true
  $('contact').scrollIntoView({block:'center'})
 }
@@ -435,6 +443,7 @@ function interactionList(s,offset=0){
 function inspectPair(){
  if(!focus||scanning)return
  stopReel();stopInspect();v.pause()
+ studio?.inspect(focus)
  $('inspect').hidden=false
  $('confirm').hidden=!!focus.object||['return','sizePeak'].includes(focus.kind)
  $('motion').hidden=$('reject').hidden=!!focus.object
@@ -468,9 +477,9 @@ function reviewPair(confirmed,motion=false){
  const t=focus.t??(focus.start+focus.end)/2
  const kind=motion?(focus.kind||'proximity'):'handshake'
  const action=motion?$('motion').textContent.slice(5):'handshake'
- decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
+ decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,scale:focus.scale,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
  say('verdict',confirmed?'Saved as reviewed · '+action:'Candidate dismissed.')
- dirty=true;report()
+ studio?.reviewed(focus.key);dirty=true;report()
 }
 $('motion').onclick=()=>reviewPair(true,true)
 $('confirm').onclick=()=>reviewPair(true)

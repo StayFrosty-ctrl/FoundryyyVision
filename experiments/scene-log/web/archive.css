@@ -1,0 +1,15 @@
+body{background:#0b0e14;color:#f4f5fa;--green:#baa6ff;--line:#29303d;--dim:#b4bdce}
+header,section{background:#141821}nav,main{max-width:1380px}
+.brand svg{filter:hue-rotate(160deg)}.brand{letter-spacing:-.6px}
+h1{font-size:clamp(26px,3vw,35px);letter-spacing:-1px}
+input,select,button,.btn{border-radius:10px;color:#e7e9f3;background:#1d2330}
+.cta{color:#1b103a;background:var(--green)}
+#feed .selected,#feed button:hover,button.active{background:#252339;color:#e6defe}
+#feed .line{font-size:14px;line-height:1.5}
+#overview{line-height:1.65;color:#d0d8e6}
+#tags button{cursor:pointer;font-size:14px;padding:7px 12px}
+#tags button[aria-pressed=true]{border-color:#65ebcf;color:#65ebcf;background:#13332f}
+#photo .box{border-width:2px}
+#photo .box span{font-size:12px}
+#model,#report,.over,small{font-size:13px}
+@media(max-width:620px){.brand{font-size:15px}.cta{padding:9px}#feed .line{font-size:14px}nav{gap:5px}#model{display:none}}

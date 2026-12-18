@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture review · FoundryyyVision</title>
+<link rel="stylesheet" href="studio.css">
+<style>
+main,nav{max-width:940px}header{position:sticky;top:0;z-index:1}
+nav{height:auto;min-height:66px;padding-block:12px;flex-wrap:wrap}
+nav a{font-size:14px;color:var(--accent)}main{padding-block:36px}
+h1{margin:14px 0 20px}h2{font-size:22px;margin:36px 0 14px;scroll-margin-top:130px}
+p,li{color:#d1d7e6;font-size:16px;line-height:1.75;margin:0 0 14px}
+pre,textarea{background:#141821;border-radius:12px;padding:18px;overflow:auto;color:var(--mint);line-height:1.6}
+textarea{width:100%;height:220px}#links{padding:16px 0}#links a{display:block;color:var(--accent);margin:8px 0}
+summary{color:var(--accent)}#message{font-size:13px;color:var(--mint)}
+</style></head><body>
+<header><nav><a href="live.html">← Video review</a><div class=spacer></div><button class=cta id=copy disabled>Copy entire review</button><span id=message role=status></span></nav></header>
+<main><div class=kicker>FoundryyyVision / Architecture</div><h1 id=title>Scene Log architecture</h1>
+<div class=wrap><a class=archive href="architecture.md" download>Markdown ↓</a><a class=archive href="architecture.txt" download>Plain text ↓</a></div>
+<textarea hidden readonly id=raw aria-label="Complete architecture text"></textarea>
+<details><summary>Jump to a section</summary><div id=links></div></details>
+<article id=documentBody>Loading review…</article></main>
+<script>
+const get=id=>document.getElementById(id)
+async function read(){
+ const response=await fetch('architecture.md')
+ if(!response.ok)throw Error()
+ const doc=await response.text()
+ if(!doc.startsWith('# FoundryyyVision'))throw Error()
+ const body=get('documentBody')
+ body.replaceChildren()
+ for(const [i,block] of doc.trim().split(/\n\n+/).entries()){
+  if(block.startsWith('# ')){get('title').textContent=block.slice(2);continue}
+  const heading=block.startsWith('## ')
+  const el=document.createElement(heading?'h2':block.startsWith('    ')?'pre':'p')
+  if(heading){
+   const a=document.createElement('a')
+   el.id='section-'+i;a.href='#'+el.id;a.textContent=block.slice(3);get('links').append(a)
+  }
+  el.textContent=heading?block.slice(3):block.replace(/^    /gm,'')
+  el.style.whiteSpace=el.tagName==='PRE'?'pre':'pre-line'
+  body.append(el)
+ }
+ get('copy').disabled=false
+ get('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(doc);get('message').textContent='Copied all 14 sections'}
+  catch{
+   const field=get('raw');field.hidden=false;field.value=doc;field.focus();field.select()
+   get('message').textContent='Text selected. Use Copy.'
+  }
+ }
+}
+read().catch(()=>get('documentBody').textContent='Use the download links above to read the full review.')
+</script></body></html>
