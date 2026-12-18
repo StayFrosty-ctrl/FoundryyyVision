@@ -41,7 +41,7 @@ studio=(()=>{
   currentRow=next
  }
  const color=e=>e.kind==='object'?'var(--gold)':e.marked?'var(--mint)':'var(--accent)'
- const label=e=>e.kind==='raw'?e.detail:e.kind==='armsOpen'&&!e.marked?(e.salient?'Pose · review':'Moving track · check swing'):e.reviewedSample?'Qwen + human review':e.conflict?'Checks disagree · check contact':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
+ const label=e=>e.context?e.reason:e.kind==='raw'?e.detail:e.kind==='armsOpen'&&!e.marked?(e.salient?'Pose · review':'Moving track · check swing'):e.reviewedSample?'Qwen + human review':e.conflict?'Checks disagree · check contact':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
  let clearedAt=null,selected=null,tab='All',zoomed=false,marking=false,moments=[],signature='',active='',serial=0
  const dense=playbackTracks([],reportCadence(sampleMotion),importTracks(sampleMotion,sampleMotion.duration))
  let playbackTime=0,linked=null,previousCache=null
@@ -83,11 +83,16 @@ studio=(()=>{
    const hit=(['wrists','reach'].includes(item.kind)?arms:s.candidates).find(a=>a.kind===item.kind&&(a.t??a.start)===item.t)
    if(hit)rows.push({...hit,hit,t:item.t,id:reviewKey(hit),title:names[item.kind]})
   }
+  for(const e of s.signals||[]){
+   if(!['object','route','arc'].includes(e.kind))continue
+   if(e.kind==='route'&&rows.some(r=>r.kind==='return'&&Math.abs(r.t-e.t)<1.5))continue
+   rows.push(e)
+  }
   if(currentURL){
    for(const d of s.details.slice(0,24))rows.push({id:'shape'+d.start+d.originX,kind:'object',title:d.shape+' white shape',t:d.start,x:d.originX,y:d.originY,scale:.09})
    for(const ev of events.filter(e=>!e.cut&&e.label!=='person').slice(0,24)){
     const row=objectAt(ev)
-    if(row)rows.push(row)
+    if(row)rows.push({...row,routine:!ev.alert})
    }
   }
   return rows.sort((a,b)=>a.t-b.t)
@@ -99,7 +104,7 @@ studio=(()=>{
  }
  function render(s){
   moments=gather(s)
-  const shown=moments.filter(e=>tab==='All'||(tab==='Marked'?e.marked:tab==='Objects'?e.kind==='object':e.kind!=='object'))
+  const shown=moments.filter(e=>tab==='All'?!e.routine:(tab==='Marked'?e.marked:tab==='Objects'?e.kind==='object':e.kind!=='object'))
   const key=JSON.stringify([tab,selected?.id,scanning,v.duration,shown.map(e=>[e.id,e.t,e.title,e.x,e.y])])
   if(key===signature)return
   signature=key
@@ -173,8 +178,8 @@ studio=(()=>{
   cues=[];activeCue=null
   for(const e of moments){
    if(e.kind==='armsOpen'&&!e.salient)continue
-   if(!['armsOpen','handshake','contact','return','reach','wrists','transferReview','approach','separation'].includes(e.kind))continue
-   const strong=e.kind==='armsOpen'||e.kind==='handshake'||e.kind==='return'||e.kind==='contact'||e.kind==='transferReview'
+   if(!e.context&&!['armsOpen','handshake','contact','return','reach','wrists','transferReview','approach','separation'].includes(e.kind))continue
+   const strong=e.context||e.kind==='armsOpen'||e.kind==='handshake'||e.kind==='return'||e.kind==='contact'||e.kind==='transferReview'
    const button=document.createElement('button')
    button.textContent=stamp(e.t)+'  '+e.title
    button.disabled=scanning
@@ -196,12 +201,13 @@ studio=(()=>{
   const {e}=c,source=tracks()
   if(c.source!==source){
    c.source=source
-   if((source===dense||source===gpuTracks)&&e.kind==='armsOpen')c.ids=[e.trackId]
+   if(e.context&&e.kind==='object')c.ids=[]
+   else if((source===dense||source===gpuTracks)&&(e.kind==='armsOpen'||e.context))c.ids=[e.trackId]
    else if((source===gpuTracks||source===dense)&&e.pair)c.ids=e.pair
    else c.ids=source.nearby(e)
   }
   const frame=source.at(t)
-  const boxes=c.ids.map(id=>frame.find(b=>b.trackId===id)).filter(Boolean)
+  const boxes=e.context&&e.kind==='object'?(motionCache?.signalTracks?playbackTracks([], .5, motionCache.signalTracks).at(t).filter(b=>b.label===e.label&&b.trackId===e.trackId):[]):c.ids.map(id=>frame.find(b=>b.trackId===id)).filter(Boolean)
   if(!boxes.length)return true
   const mid=boxes.reduce((sum,b)=>sum+(b.x+b.x2)/2,0)/boxes.length
   const top=Math.min(...boxes.map(b=>b.y))

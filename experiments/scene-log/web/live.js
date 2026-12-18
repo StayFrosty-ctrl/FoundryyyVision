@@ -100,6 +100,15 @@ function currentBrief(){
  const disputed=result.pairReview.find(e=>e.conflict&&e.gap<=.12)
  if(disputed)result.summary+=' At '+disputed.t.toFixed(1)+'s the primary label conflicts with three handshake votes. Check the pair.'
  else if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
+ const raw=evidenceReport()
+ if(motionCache&&(motionCache.contextSource!==raw||!motionCache.context)){
+  motionCache.contextSource=raw
+  motionCache.signalTracks=signalTracks(raw,motionCache.linked)
+  motionCache.context=sceneSignals(raw,motionCache.signalTracks)
+ }
+ result.signals=motionCache?.context||[]
+ const changes=result.signals.filter(e=>e.kind==='object'||e.kind==='arc')
+ if(changes.length)result.summary+=' Check '+changes.slice(0,3).map(e=>e.title+' at '+e.t.toFixed(1)+'s').join(', ')+'.'
  const transfer=result.evidence?.find(e=>e.kind==='transferReview')
  if(transfer)result.summary+=' Review a possible change of holder for '+transfer.label+' at '+transfer.t.toFixed(1)+'s. Transfer unverified.'
  return result
@@ -212,6 +221,19 @@ function report(){
  say('autoOnly',machineOnly?'Show sample notes':'Hide sample notes')
  say('trackStats',raw?(raw.tracks?.length||0)+' track samples · '+raw.candidates.length+' pair windows · '+(raw.gestures?.length||0)+' gesture candidates':'')
  const summary=currentBrief()
+ $('signalPanel').hidden=!summary.signals.length
+ say('signalCount',summary.signals.length+' to review')
+ const signalRows=$('signalRows')
+ signalRows.replaceChildren()
+ for(const e of summary.signals.slice(0,60)){
+  const b=document.createElement('button')
+  for(const [tag,value] of [['time',e.t.toFixed(1)+'s'],['b',e.title],['span',e.reason]]){
+   const node=document.createElement(tag)
+   node.textContent=value;b.append(node)
+  }
+  b.disabled=scanning;b.onclick=()=>studio.audit(e);signalRows.append(b)
+ }
+ if(summary.signals.length>60)say('signalCount','First 60 of '+summary.signals.length+' · export for all')
  say('brief',summary.summary)
  studio?.render(summary)
  say('stats',samples.size+' sampled frames · '+Math.floor(summary.coverage)+'% of half-second intervals sampled')
@@ -512,6 +534,8 @@ function updateChapters(summary){
   const hits=summary.gestures.filter(e=>e.salient)
   response={answer:hits.length?'Check '+hits.map(e=>e.title.toLowerCase()+' at '+e.peaks.map(p=>p.toFixed(1)+'s').join(' and ')).join(', ')+'. The motion does not establish intent.':'Only low-priority arm motions were flagged.',t:hits[0]?.t}
  }
+ const signal=asked&&signalQuery(asked,summary)
+ if(signal)response=signal
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
  if(response)say('answer',(summary.coverage<99.99?'Partial view. ':'')+response.answer)

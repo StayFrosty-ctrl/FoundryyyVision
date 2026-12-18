@@ -1,0 +1,43 @@
+{
+  "batches": [
+    {
+      "clips": 46,
+      "seconds": 902,
+      "proposals": 146,
+      "classified": 1,
+      "active": 4,
+      "counts": {
+        "Unusual path": 3,
+        "Brief close pass": 2
+      }
+    },
+    {
+      "clips": 50,
+      "seconds": 928,
+      "proposals": 232,
+      "classified": 26,
+      "active": 10,
+      "counts": {
+        "Brief close pass": 2,
+        "Unusual path": 5,
+        "Direction reversal": 3,
+        "car \u00b7 reversed course": 1
+      }
+    },
+    {
+      "clips": 50,
+      "seconds": 971,
+      "proposals": 186,
+      "classified": 4,
+      "active": 3,
+      "counts": {
+        "Unusual path": 3,
+        "Brief close pass": 2
+      }
+    }
+  ],
+  "followup": {
+    "n": 186,
+    "flags": 0
+  }
+}

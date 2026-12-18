@@ -8,7 +8,8 @@ function* auditHits(report,filter){
   const title=r.review_contact?'Conflicting contact · primary '+primary:'Pair · '+primary
   const votes=r.checks||r.secondary
   const status=['agree','disagree','abstain'].includes(r.shadow?.status)?' · Probe '+r.shadow.status:''
-  const detail=(Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view')+status
+  const temporal=actionEvidence(r)
+  const detail=(Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view')+status+(temporal?' · Temporal '+temporal:'')
   if((title+' '+detail).toLowerCase().includes(filter))yield {t,x,y,scale,title,detail}
  }
  for(const e of gestureEvents(report,report.duration)){

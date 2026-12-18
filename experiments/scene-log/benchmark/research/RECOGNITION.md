@@ -1,6 +1,7 @@
 # Interaction and movement experiments
 
-The [new scorecard](../../web/research.html) compares clip classification and walking estimates separately. Both are research features. The GPU scanner still uses YOLO11n, a ByteTrack adaptation, RTMPose and Qwen. None of these weights changed. The new action head cannot erase their alerts. A three-way status on each supported input window records whether the head agreed, disagreed or abstained. A low score margin or the catch-all class gives an abstention. Even agreement is unverified. For the campus replay, the research head abstained on all 21 crops.
+See [scene review and repeated training](SCENES.md) for the later multi-action evaluations.
+The [earlier scorecard](../../web/research.html) compares clip classification and walking estimates separately. Both are research features. The GPU scanner still uses YOLO11n, a ByteTrack adaptation, RTMPose and Qwen. None of these weights changed. The new action head cannot erase their alerts. A three-way status on each supported input window records whether the head agreed, disagreed or abstained. A low score margin or the catch-all class gives an abstention. Even agreement is unverified. For the campus replay, the research head abstained on all 21 crops.
 
 ## Data and scope
 

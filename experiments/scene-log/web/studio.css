@@ -177,3 +177,12 @@ body{font-size:16px}
 #auditRows button:hover{background:#26302c}
 #auditRows span:first-child{font-variant-numeric:tabular-nums;color:var(--mint)}
 #auditRows span:last-child{font-size:12px;color:var(--dim);text-align:right}
+#signalPanel{margin:14px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#signalPanel summary{display:flex;justify-content:space-between;align-items:center}
+#signalCount{color:var(--mint);font-size:13px}
+#signalRows{max-height:340px;overflow:auto}
+#signalRows button{display:grid;grid-template-columns:58px minmax(140px,1fr) 2fr;gap:10px;width:100%;text-align:left;align-items:center;padding:14px 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+#signalRows button:hover{background:#26302c}
+#signalRows time{color:var(--mint);font-variant-numeric:tabular-nums}
+#signalRows span,#signalPanel p{color:var(--dim);line-height:1.5;font-size:13px}
+@media(max-width:640px){#signalRows button{grid-template-columns:48px 1fr}#signalRows span{grid-column:2}}
