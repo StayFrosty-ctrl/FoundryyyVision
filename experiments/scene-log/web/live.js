@@ -8,9 +8,10 @@ let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,dr
 let currentURL,visible=true,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
 const decisions=new Map()
 let focus=null,until=0,priorSpeed=1,inspectionActive=false
+function reviewKey(e){return [e.kind||'pair',e.start,Math.round(e.x*20),Math.round(e.y*20)].join('-')}
 function reviewedEvents(){
  const result=[...decisions.values()].filter(e=>e.confirmed)
- if(!currentURL&&!result.some(e=>Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
+ if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
  return result
 }
 function currentBrief(){
@@ -24,10 +25,15 @@ function currentBrief(){
  }
  if(result.objects)result.summary+=' '+result.objects
  result.candidates=result.encounters
- result.encounters=result.candidates.filter(e=>!decisions.has(e.start+'-'+Math.round(e.x*20)+'-'+Math.round(e.y*20)))
+ result.encounters=result.candidates.filter(e=>!decisions.has(reviewKey(e)))
  if(!reviewed.length&&result.candidates.length){
   result.summary=result.summary.replace(/^Two person boxes.*?Review for interaction. ?/,'')
-  if(result.encounters.length)result.summary+=' Possible interaction near '+time(result.encounters[0].start)+'. Review the footage.'
+  const nearby=result.encounters.find(e=>!e.kind)
+  if(nearby)result.summary+=' Possible interaction near '+time(nearby.start)+'. Review the footage.'
+ }
+ for(const kind of ['return','approach','separation']){
+  const line=routeText(kind,result.encounters)
+  if(line)result.summary+=' '+line
  }
  return result
 }
@@ -167,7 +173,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- stopInspect();decisions.clear();focus=null;$('inspect').hidden=true
+ stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
  asked="";say("answer","");samples.clear();invalidate();dirty=true;report()
 }
@@ -222,7 +228,7 @@ for(const id of ['kind','threshold','filter'])$(id).onchange=()=>{dirty=true;rep
 $('save').onclick=()=>{
  report()
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),sampled:samples.size,events},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),sampled:samples.size,reviews:reviewExamples(),events},null,2)],{type:'application/json'}))
  a.download='scene-activity.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 v.onloadedmetadata=()=>{dirty=true;layout();$('seek').max=v.duration;v.playbackRate=Number($('speed').value)}
@@ -367,30 +373,38 @@ function stopInspect(){
  if(!inspectionActive)return
  inspectionActive=false;v.playbackRate=priorSpeed
 }
-function interactionList(s){
+function interactionList(s,offset=0){
  const list=$('pairs');list.replaceChildren()
  say('pairCount',s.candidates.length+' candidate windows')
- for(const hit of s.candidates.slice(0,24)){
+ for(const hit of s.candidates.slice(offset,offset+24)){
   const button=document.createElement('button')
-  const key=hit.start+'-'+Math.round(hit.x*20)+'-'+Math.round(hit.y*20)
-  button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+hit.start.toFixed(1)+'s'
+  const key=reviewKey(hit)
+  button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+({return:'Double-back',approach:'Approach',separation:'Close pass'}[hit.kind]||'Nearby')+' · '+(hit.t??hit.start).toFixed(1)+'s'
   button.disabled=scanning
   button.onclick=()=>{focus={...hit,key};inspectPair()}
   list.append(button)
  }
- if(s.candidates.length>24)list.append('First 24 shown. Export includes all candidates.')
+ for(const [label,next] of [['Previous',offset-24],['Next',offset+24]]){
+  if(next<0||next>=s.candidates.length)continue
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>interactionList(s,next)
+  list.append(button)
+ }
 }
 function inspectPair(){
  if(!focus||scanning)return
  stopReel();stopInspect();v.pause()
  $('inspect').hidden=false
- $('confirm').hidden=$('reject').hidden=!!focus.object
+ $('confirm').hidden=!!focus.object||focus.kind==='return'
+ $('motion').hidden=$('reject').hidden=!!focus.object
+ $('motion').textContent='Mark '+({return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
  priorSpeed=v.playbackRate
  inspectionActive=true
- until=Math.min(v.duration,focus.end+1.25)
+ until=Math.min(v.duration,focus.end+(focus.kind==='approach'?2.5:1.25))
  v.currentTime=Math.max(0,focus.start-1)
  v.playbackRate=.5
- say('verdict',focus.object?'Review candidate item at half speed.':'Check the hand movement before confirming. Review labels last for this session.')
+ say('verdict',focus.object?'Review candidate item at half speed.':'Check the movement at half speed. Review labels last for this session.')
  v.play().catch(()=>{stopInspect();say('verdict','Tap replay to try again.')})
  $('inspect').scrollIntoView({block:'center',behavior:'smooth'})
 }
@@ -408,13 +422,41 @@ function drawCrop(){
 }
 setInterval(drawCrop,50)
 $('replay').onclick=inspectPair
-function reviewPair(confirmed){
+function reviewPair(confirmed,motion=false){
  if(!focus)return
  v.pause();stopInspect()
- const t=(focus.start+focus.end)/2
- decisions.set(focus.key,{t,confirmed,detail:'Reviewer marked a handshake near '+time(t)+'.'})
- say('verdict',confirmed?'Saved as a reviewer-confirmed handshake.':'Candidate dismissed.')
+ const t=focus.t??(focus.start+focus.end)/2
+ const kind=motion?(focus.kind||'proximity'):'handshake'
+ const action=motion?$('motion').textContent.slice(5):'handshake'
+ decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
+ say('verdict',confirmed?'Saved as reviewed · '+action:'Candidate dismissed.')
  dirty=true;report()
 }
+$('motion').onclick=()=>reviewPair(true,true)
 $('confirm').onclick=()=>reviewPair(true)
 $('reject').onclick=()=>reviewPair(false)
+
+// Export explicit decisions only. Unreviewed candidates are unlabeled.
+function reviewExamples(){
+ const frames=[...samples.values()].sort((a,b)=>a.t-b.t)
+ return [...decisions.values()].map(note=>({...note,window:frames.filter(f=>Math.abs(f.t-note.t)<=3).map(f=>({
+  t:f.t,cut:!!f.cut,people:f.boxes.filter(b=>b.label==='person')
+ }))}))
+}
+$('miss').onclick=()=>{
+ if(scanning||!v.readyState)return say('missState','Wait for video playback to be available.')
+ v.pause()
+ const t=v.currentTime,kind=$('missKind').value
+ const label=$('missKind').selectedOptions[0].textContent
+ const key='manual-'+kind+'-'+t.toFixed(1)
+ decisions.delete(key)
+ decisions.set(key,{t,kind,label,source:'manual',confirmed:true,detail:'Reviewer logged '+label.toLowerCase()+' near '+time(t)+'.'})
+ say('missState',label+' logged at '+time(t)+'. Export before reset.')
+ dirty=true;report()
+}
+$('undoMiss').onclick=()=>{
+ const key=[...decisions.keys()].reverse().find(k=>k.startsWith('manual-'))
+ if(key)decisions.delete(key)
+ say('missState',key?'Last manual entry removed.':'No manual entry to remove.')
+ dirty=true;report()
+}

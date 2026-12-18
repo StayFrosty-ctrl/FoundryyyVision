@@ -1,0 +1,7 @@
+[
+ ["027","return",7.5,0.2,0.64,"Person carrying ladder moves left and turns back right"],
+ ["063","return",3.5,0.3,0.63,"Shopper steps left to cart then returns to checkout"],
+ ["041","return",6.5,0.18,0.8,"Worker at lower edge moves left then right"],
+ ["024","separation",6.5,0.8,0.56,"Pedestrians pass in opposite directions to right of central display"],
+ ["042","approach",2.5,0.74,0.72,"Person in white approaches others on right side of counter"]
+]

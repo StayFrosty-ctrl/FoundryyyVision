@@ -91,10 +91,14 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 <small>Half-speed crop · 00:02.3–00:05.9. Two pedestrians reach toward each other, clasp hands and release just left of the green sign. Added by frame review.</small>
 </details>
 <div class=info><div class="between wrap"><h2>Interaction review</h2><small id=pairCount></small></div>
-<p class=dim style="margin:8px 0">Nearby people can trigger a check. Contact requires review. Select a time to replay at half speed.</p>
+<p class=dim style="margin:8px 0">Movement candidates include turns, approaches and close passes. Contact and transfers require review. Select a time to replay at half speed.</p>
 <div id=pairs class=wrap></div>
+<details style="margin-top:12px"><summary>Log a missed movement</summary>
+<p>Pause at the event and choose what you saw. Export JSON to keep your reviews and nearby person boxes. No video frames are exported.</p>
+<div class=wrap><select id=missKind aria-label="Missed movement"><option value=return>Double-back</option><option value=approach>Approach to pair</option><option value=separation>Close pass</option><option value=handshake>Handshake</option></select>
+<button id=miss>Log at playhead</button><button id=undoMiss>Undo last</button></div><small id=missState role=status></small></details>
 <div id=inspect hidden><canvas width=520 height=340 id=zoom style="width:100%;background:#090b0b;margin:8px 0;border-radius:8px"></canvas>
-<div class=wrap><button id=replay>Replay</button><button id=confirm>Mark handshake</button><button id=reject>Dismiss</button></div><p id=verdict></p></div>
+<div class=wrap><button id=replay>Replay</button><button id=motion>Mark movement</button><button id=confirm>Mark handshake</button><button id=reject>Dismiss</button></div><p id=verdict></p></div>
 </div><div class=info><h2>Small objects</h2><p id=itemsText></p><div id=items class=wrap></div>
 <small>White shapes near people · Tap for a closer look. Reflections and clothing can trigger a match. Material requires review.</small></div>
 <div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>

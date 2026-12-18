@@ -3,7 +3,7 @@
 function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
  const frames=[...samples.values()].sort((a,b)=>a.t-b.t)
  const seen=new Set(),paths=[],encounters=[]
- let pairs=[]
+ let pairs=[],opening=[]
  let active=[],peak=0,peakAt=0,prevCount=0,prevT=-5
  for(const f of frames){
   seen.add(Math.floor(f.t*2))
@@ -16,9 +16,32 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
    const a=people[i],b=people[j],scale=Math.min(a.h,b.h)
    if(Math.abs(a.y-b.y)>scale*.45||Math.abs(a.x-b.x)>scale*.56||Math.abs(a.x-b.x)<scale*.13)continue
    const x=(a.x+b.x)/2,y=(a.y+b.y)/2
-   nearby.push({x,y,scale})
+   nearby.push({a,b,x,y,scale,gap:Math.abs(a.x-b.x)})
   }
-  if(f.cut)pairs=[]
+  if(f.cut){pairs=[];opening=[]}
+  // Follow each side of a close pair for two samples. Require both
+  // detections to move outward, so a simple camera pan is insufficient.
+  const continuing=[]
+  for(const seed of opening){
+   if(f.t-seed.last>.8||f.t<=seed.last)continue
+   const next=seed.sides.map((prev,i)=>{
+    const dir=i?1:-1
+    return people.filter(p=>p.h>seed.scale*.7&&p.h<seed.scale*1.5&&
+     Math.abs(p.y-seed.y)<seed.scale*.34&&dir*(p.x-prev)>seed.scale*.04&&
+     dir*(p.x-prev)<seed.scale*.52)
+     .sort((a,b)=>Math.abs(a.x-prev)-Math.abs(b.x-prev))[0]
+   })
+   if(!next.every(Boolean))continue
+   const sides=next.map(p=>p.x)
+   if(!seed.step){continuing.push({...seed,sides,last:f.t,step:1});continue}
+   const {start,x,y,scale,gap}=seed
+   if(sides[1]-sides[0]<gap+.75*scale||encounters.some(e=>
+    e.end>=start-.5&&Math.hypot(e.x-x,e.y-y)<scale*.55))continue
+   encounters.push({start,end:f.t,x,y,scale,n:3,kind:'separation'})
+  }
+  opening=continuing.concat(nearby.filter(p=>p.gap<p.scale*.43).map(p=>({
+   x:p.x,y:p.y,scale:p.scale,gap:p.gap,start:f.t,last:f.t,sides:[p.x-p.gap/2,p.x+p.gap/2]
+  })))
   const linked=new Set()
   const nextPairs=[]
   for(const candidate of nearby){
@@ -32,7 +55,7 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
      match.logged=true
     }
     nextPairs.push(match)
-   }else nextPairs.push({...candidate,start:f.t,end:f.t,n:1})
+   }else nextPairs.push({x,y,scale,start:f.t,end:f.t,n:1})
   }
   pairs=nextPairs
   const sustained=f.t-prevT<=.85&&!f.cut?Math.min(people.length,prevCount):0
@@ -48,7 +71,9 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
    const y=last.y+factor*(last.y-(prior||last).y)
    for(const p of people){
     const ratio=p.h/last.h
-    const cost=Math.hypot(x-p.x,y-p.y)+.03*Math.abs(Math.log(ratio))
+    const prediction=Math.hypot(x-p.x,y-p.y)
+    const distance=people.length===1&&active.length===1?Math.min(prediction,Math.hypot(last.x-p.x,last.y-p.y)):prediction
+    const cost=distance+.03*Math.abs(Math.log(ratio))
     if(ratio>.62&&ratio<1.6&&cost<.028+dt*.17)possible.push({cost,track,p})
    }
   }
@@ -57,6 +82,21 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
    if(used.has(m.track)||assigned.has(m.p))continue
    if(possible.some(n=>n!==m&&(n.p===m.p||n.track===m.track)&&Math.abs(n.cost-m.cost)<.008))continue
    used.add(m.track);assigned.add(m.p);m.track.push(m.p)
+  }
+  // A third track closes the gap to two other visible detections.
+  for(const path of used){
+   if(path.length<4)continue
+   const end=path.at(-1),begin=path.at(-4)
+   for(const g of nearby){
+    if(g.a===end||g.b===end)continue
+    const distance=p=>Math.hypot(p.x-g.x,p.y-g.y)
+    if(distance(end)>.85*g.scale||distance(begin)<1.15*g.scale||
+     Math.abs(end.y-g.y)>.45*g.scale||end.h/g.scale<.65||end.h/g.scale>1.6||
+     !people.some(p=>p!==end&&distance(p)<.52*g.scale))continue
+    if(!encounters.some(e=>e.kind==='approach'&&f.t-e.end<2&&Math.hypot(e.x-g.x,e.y-g.y)<g.scale))
+     encounters.push({kind:'approach',start:begin.t,end:f.t,t:f.t,x:g.x,y:g.y,scale:g.scale*1.35})
+    break
+   }
   }
   for(const p of people)if(!assigned.has(p)){const track=[p];active.push(track);paths.push(track)}
  }
@@ -72,9 +112,29 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
    if(b.t-a.t>=3&&i-start>=5){pauses.push({start:a.t,end:b.t});break}
   }
  }
+ // Measure movement relative to the person's image height. Use short
+ // continuous paths only. An apparent return is not proof of identity.
+ const routes=[]
+ for(const path of paths){
+  let lastTurn=-Infinity
+  for(let i=2;i<path.length-2;i++){
+   const b=path[i],a=path[Math.max(0,i-3)],c=path[Math.min(path.length-1,i+3)]
+   if(b.t-lastTurn<2||b.t-a.t<.9||c.t-b.t<.9)continue
+   const dx=b.x-a.x,dy=b.y-a.y,ex=c.x-b.x,ey=c.y-b.y
+   const u=Math.hypot(dx,dy),v=Math.hypot(ex,ey)
+   if(Math.min(u,v)<b.h*.42||dx*ex+dy*ey>-.72*u*v)continue
+   const progress=p=>(p.x-b.x)*dx+(p.y-b.y)*dy
+   if(progress(path[i-1])>0||progress(path[i+1])>0)continue
+   routes.push({kind:'return',start:a.t,end:c.t,t:b.t,x:b.x,y:b.y,scale:b.h*1.55})
+   lastTurn=b.t
+  }
+ }
+ encounters.push(...routes)
+ encounters.sort((a,b)=>a.start-b.start)
  const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
  const fragments=reviewed.map(note=>note.detail)
- if(!reviewed.length&&encounters.length)fragments.push('Two person boxes remained close near '+clock(Math.round(encounters[0].start))+'. Review for interaction.')
+ const nearbyHit=encounters.find(e=>!e.kind)
+ if(!reviewed.length&&nearbyHit)fragments.push('Two person boxes appeared close near '+clock(Math.round(nearbyHit.start))+'. Review for interaction.')
  if(peak)fragments.push('Peak across two consecutive samples · '+peak+(peak===1?' person':' people')+' detected near '+clock(Math.round(peakAt))+'.')
  const movement=directions.size===2?'People appear to move in both directions across the view.':directions.size?'A person appears to move toward the '+[...directions][0]+' of the frame.':''
  if(movement)fragments.push(movement)
@@ -89,13 +149,29 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
  return {summary:fragments.join(' ')||'No sustained activity recognized in these samples.',
   peak,peakAt,movement,pauses,flags,coverage,encounters,reviewed,frames:frames.length}
 }
+function routeKind(q){
+ if(/double.?back|doubled back|loop|turn(ed)? (back|around)|revers|retrac/.test(q))return 'return'
+ if(/approach|joined|walked (up|toward)|exchange|hand.?off/.test(q))return 'approach'
+ if(/separat|parted|close pass|contact|bump/.test(q))return 'separation'
+}
+function routeText(kind,hits){
+ const label={return:'Possible double-back',approach:'Approach to a pair',separation:'Close pass and separation'}[kind]
+ const times=hits.filter(e=>e.kind===kind).map(e=>(e.t??e.start).toFixed(1)+'s')
+ return times.length?label+' · '+times.slice(0,4).join(', ')+(times.length>4?' and '+(times.length-4)+' more':'')+'.':''
+}
 function answerScene(q,s){
- if(/shak|shook|greet|meet/.test(q)&&s.reviewed?.length)return s.reviewed[0].detail
+ const kind=routeKind(q)
+ if(kind){
+  const detail=routeText(kind,[...s.reviewed,...s.encounters])
+  return (detail||'No matching movement flagged in these samples.')+(kind==='return'?'':' Movement alone cannot verify a greeting, contact or transfer.')
+ }
+ const greeting=s.reviewed?.find(e=>!e.kind||e.kind==='handshake')
+ if(/shak|shook|greet|meet/.test(q)&&greeting)return greeting.detail
  if(!s.frames)return 'Play the video or scan it first.'
- if(/shak|shook|hand.?off|exchang|meet|greet/.test(q))return s.encounters.length?'Close encounter detected. Review the footage to determine contact.':'No verified contact. The detector may miss brief gestures.'
+ if(/shak|shook|hand.?off|exchang|meet|greet/.test(q))return s.encounters.some(e=>!e.kind)?'Close encounter detected. Review the footage to determine contact.':'No verified contact. The detector may miss brief gestures.'
  if(/criminal|crime|rob|theft|thief|steal|suspicious|danger|nefarious|risk|probab/.test(q))return 'No validated incident forecast. '+(s.flags.length?s.flags.length+' watch-area intervals are available for review.':'No watch-area flags recorded.')
  if(/how many|count|number of people/.test(q))return 'Peak sustained person detections · '+s.peak+'. A unique visitor count is unavailable.'
  if(/stop|paus|linger/.test(q))return s.pauses.length?'Possible pause at '+s.pauses[0].start.toFixed(1)+' seconds. Check the footage.':'No stable three-second pause detected.'
  return s.summary
 }
-if(typeof module!=='undefined')module.exports={sceneSummary,answerScene}
+if(typeof module!=='undefined')module.exports={sceneSummary,answerScene,routeKind,routeText}
