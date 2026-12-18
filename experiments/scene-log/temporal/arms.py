@@ -33,7 +33,7 @@ def pose(model,frame,box):
                      np.minimum(sx[0].max(1),sy[0].max(1))],axis=1)
 
 
-def observations(cap,frames,model):
+def observations(cap,frames,model,*,tracked=False,hz=8):
     fps=cap.get(cv2.CAP_PROP_FPS)
     if not fps>0 or not frames:
         raise ValueError('Expected a video and sampled boxes')
@@ -45,7 +45,7 @@ def observations(cap,frames,model):
             break
         t=i/fps
         i+=1
-        if round(t*8)==round((t-1/fps)*8) and i>1:
+        if round(t*hz)==round((t-1/fps)*hz) and i>1:
             continue
         while j+1<len(frames) and abs(frames[j+1]['t']-t)<abs(frames[j]['t']-t):
             j+=1
@@ -55,6 +55,8 @@ def observations(cap,frames,model):
         boxes=[((b['x']+b['x2'])*width/2,(b['y']+b['y2'])*height/2,
                 (b['x2']-b['x'])*width,(b['y2']-b['y'])*height)
                for b in frames[j]['boxes'] if b['label']=='person']
+        if tracked:
+            ids=[b['trackId'] for b in frames[j]['boxes'] if b['label']=='person']
         cache={}
         for a,(x,y,w,h) in enumerate(boxes):
             for b in range(a+1,len(boxes)):
@@ -66,7 +68,11 @@ def observations(cap,frames,model):
                     if k not in cache:
                         cache[k]=pose(model,frame,boxes[k])
                 left,right=(cache[a],cache[b]) if x<u else (cache[b],cache[a])
-                yield t,width,height,size,left,right
+                if tracked:
+                    pair=(ids[a],ids[b]) if x<u else (ids[b],ids[a])
+                    yield t,width,height,size,left,right,pair
+                else:
+                    yield t,width,height,size,left,right
 
 
 def evidence(size,left,right):

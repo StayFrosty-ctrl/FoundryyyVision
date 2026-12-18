@@ -134,3 +134,45 @@ The first 20 seconds of the campus recording expose a deployment failure. Of 10 
 ### Turn evidence
 
 On the 79.5-second campus recording, we visually sampled before, during and after each of 17 tracked TCN turn proposals. Some were ordinary crossings (11.25 and 16.25s). The path check compares two legs on the same track up to two seconds either side of the proposed pivot. It supported 7 windows at 7.75, 27.75, 31.75, 57.25, 61.75, 68.75 and 71.25s. This measures evidence coverage only. Labels were informed by the proposals, and the campus recording has already influenced development. The review queue keeps weaker turns because the check also downranks real short turns, including the 6.75s probe in 041. The separate recovery and rule paths still contribute their own candidates. Summary text distinguishes reviewed notes from pending evidence.
+
+### Full-recording pair review
+
+This second experiment processes the 20 full UT-Interaction recordings (1,379.1 seconds). They contain the previously studied segmented examples. Set 2 was excluded from fitting this pair model, but it is familiar footage. These tests cannot establish accuracy on new cameras or across action types.
+
+The native batch detector uses the dashboard's NanoDet weights at 2 Hz with letterboxing and person-only suppression. Browser interpolation and multiclass suppression can differ. The existing JavaScript tracker assigns short local IDs. RTMPose-t processes nearby people at about 5 Hz (8 Hz for videos below 15 fps). Each candidate requires repeated wrist proximity on an ordered pair. Within 0.81 seconds either side of a wrist observation, the model measures persistence, drift, shoulder separation and reaching. Balanced ridge regression ranks these windows. Nearby duplicate proposals within two seconds are suppressed. A short, stable track with repeated wrist evidence has a separate review path. The output is a review suggestion only.
+
+The first pass used the standard segmented evaluation list, with one handshake per sequence. A match requires the alert time and image position to fall inside the annotated interval and rectangle. Only one match per event is credited. Development fits held out each complete sequence in turn. Training negatives outside the standard list can contain unlabeled handshakes.
+
+| Standard targets | Matched | Unmatched | Missed | F1 |
+|---|---:|---:|---:|---:|
+| Set 1 grouped development, repeated wrists | 10 | 14 | 0 | .588 |
+| Set 1 grouped development, priority | 10 | 1 | 0 | .952 |
+| Set 2, repeated wrists | 9 | 12 | 1 | .581 |
+| Set 2, priority | 9 | 6 | 1 | .720 |
+
+The original workbook includes additional actions under “others”. We discovered this scoring issue after checking unmatched alerts visually. The extra alert at 105.33s in sequence 9 shows a second pair shaking hands. On set 2, six additional handshake labels in sequences 14, 16, 18 (two), 19 and 20 matched all six unmatched priority alerts. A separate, post-hoc one-to-one audit of the unchanged predictions against **all** workbook handshake rows gives 15 matches, six unmatched and one miss for repeated wrists (F1 .811), and 15 matches, zero unmatched and one miss for priority (F1 .968). This is an alternative scoring protocol on the same recordings.
+
+Sequence 13 retained both tracks, but wrist distances stayed above the proximity cutoff. A secondary cue checks for sustained, confident bilateral extension with low drift. Developed after inspecting this miss, it added a review point at 61.33s and no others in these 20 sequences. This is a regression result, excluded from the model score. The player labels this cue “Mutual reach”. A separate run over the first 15 seconds of 20 UCF normal clips with cached strong detections generated no priority events. Many had no eligible pair. These clips lack exhaustive gesture labels.
+
+On the 20s campus sample, two of six tracked wrist candidates have priority. A short-track fallback flags 4.10s (two observations over 0.1s). The fitted model highlights 7.90s. The second remains ambiguous. Neither signal establishes contact. The player retains the wider original replay windows and other legacy arm candidates for the sample. New uploads need a local report. Only public sample measurements are bundled.
+
+#### Reproduce with permitted local data
+
+Use the same research mirror and model as above, Python with OpenCV, NumPy, ONNX Runtime and Node.js. For the optional workbook audit install xlrd 2.0.1. Set DATA to the directory containing set1 and set2 metadata, VIDEO to the unpacked original AVI directory, POSE to end2end.onnx and WORKBOOK to the original ut-interaction_labels_110912.xls. Run from experiments/scene-log. Keep caches and weights outside Git.
+
+```bash
+CACHE=$(mktemp -d)
+python benchmark/people.py "$VIDEO"/seq{1..20}.avi
+for i in {1..20}; do
+  python temporal/pairs.py "$VIDEO/seq$i.avi" "$VIDEO/seq$i.people.json" "$POSE" --cache "$CACHE/$i.npy" || exit 1
+done
+python temporal/pair_benchmark.py "$DATA" "$CACHE" "$CACHE/pair.json" --test
+python temporal/pair_audit.py "$WORKBOOK" "$CACHE" "$CACHE/pair.json"
+python temporal/test_pairs.py
+```
+
+For local review, use the exported detections from the same video. Load the result under Arm movement. The tracked report replaces the previous arm list for that session. The original arms.py workflow remains available for broader reach detection.
+
+```bash
+python temporal/pairs.py video.mp4 export.json "$POSE" --weights "$CACHE/pair.json" > pairs.json
+```

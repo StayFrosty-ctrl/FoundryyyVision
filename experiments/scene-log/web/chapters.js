@@ -21,15 +21,15 @@ function chapters(summary,events,duration){
  return picked.sort((a,b)=>a.t-b.t)
 }
 function queryFootage(q,s,events,samples,duration){
- const hands=s.timeline?.filter(e=>e.kind==='wrists')||[]
+ const hands=s.timeline?.filter(e=>e.kind==='wrists'||e.kind==='reach')||[]
  if(/exchange|hand.?off|chang(e|ed) hands|pass(ed)? (an? |the )?(item|object|something)|transfer/.test(q)){
   const marks=hands.map(e=>e.t.toFixed(1)+'s')
   return {answer:'No object transfer verified. '+(marks.length?
-   'Review possible hand movements at '+marks.join(', ')+'. Wrist proximity alone cannot verify a handoff.':
+   'Review possible hand movements at '+marks.join(', ')+'. Arm movement alone cannot verify a handoff.':
    'Movement alone cannot verify a handoff.'),t:hands[0]?.t??s.encounters.find(e=>e.kind==='approach')?.t}
  }
  if(/shak|shook|greet|meet|interaction/.test(q)&&hands.length&&!s.reviewed.some(e=>!e.kind||e.kind==='handshake'))
-  return {answer:'Possible interaction at '+hands[0].t.toFixed(1)+'s. Estimated wrists appear close. Contact is unverified.',t:hands[0].t}
+  return {answer:'Possible interaction at '+hands[0].t.toFixed(1)+'s. '+(hands[0].kind==='reach'?'Both people appear to reach toward each other.':'Estimated wrists appear close.')+' Contact is unverified.',t:hands[0].t}
  const kind=routeKind(q)
  if(kind){
   const hit=[...s.reviewed,...s.encounters].find(e=>e.kind===kind&&(!e.turnEvidence||e.turnEvidence==='supported'))

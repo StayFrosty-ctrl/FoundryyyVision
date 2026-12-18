@@ -97,10 +97,10 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 <small id=motionStatus role=status></small>
 <div style="margin:14px 0;border-top:1px solid #34403c;padding-top:12px">
 <div class=between><b>Arm movement</b><small id=armCount></small></div>
-<p class=dim>Estimated wrists near each other while the pair stays in place. Review the replay for actual contact.</p>
+<p class=dim>Brief wrist matches may come from a partial track. A mutual reach shows both arms extending toward each other. Replay to check for contact.</p>
 <div class=wrap id=armHits></div>
 <details><summary>More arm candidates and local analysis</summary>
-<small>Other reaches may include ordinary walking. For your own clip, run arms.py on the video and exported JSON, then load the resulting pose report.</small>
+<small>Other reaches may include ordinary walking. For your own clip, run arms.py for general arm movement or pairs.py with trained weights for tracked pairs on the video and exported JSON, then load the resulting pose report.</small>
 <input type=file id=armFile accept=".json" aria-label="Local pose report"><small id=armNote role=status></small><div class=wrap id=armOther></div>
 </details></div>
 <div id=pairs class=wrap style="margin-top:12px"></div>

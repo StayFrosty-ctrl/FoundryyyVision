@@ -153,12 +153,12 @@ function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
 // track evidence with rule support in combined mode, plus stable pose hits.
 function reviewTimeline(candidates,arms,reviewed,combined){
  const phrases={return:'possible double-back',approach:'approach to a pair',
-  separation:'close pass',wrists:'possible hand movement between two people'}
+  separation:'close pass',reach:'both people appeared to reach toward each other',wrists:'possible hand movement between two people'}
  const items=[],counts={}
- const pending=[...candidates,...arms.filter(e=>e.steady&&e.kind==='wrists')]
+ const pending=[...candidates,...arms.filter(e=>e.steady&&e.kind==='wrists'||e.kind==='reach'&&e.source==='Sustained mutual reach')]
  for(const e of pending.sort((a,b)=>(a.t??a.start)-(b.t??b.start))){
   const t=e.t??e.start,kind=e.kind
-  if(!Object.hasOwn(phrases,kind)||!Number.isFinite(t))continue
+  if(!Object.hasOwn(phrases,kind)||!Number.isFinite(t)||kind==='reach'&&e.source!=='Sustained mutual reach')continue
   if(combined&&e.source==='TCN'&&e.turnEvidence!=='supported')continue
   if(reviewed.some(r=>Math.abs(t-r.t)<1&&
     (r.kind===kind||kind==='wrists'&&(!r.kind||r.kind==='handshake'))&&

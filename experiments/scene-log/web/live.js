@@ -378,10 +378,10 @@ function updateChapters(summary){
   response={answer:peak?'Apparent size rises and falls near '+time(peak.t)+'. Check posture and camera motion.':'No pending size change in this review mode.',t:peak?.t}
  }
  if(/wrist|arm movement|reach(ed|ing)? toward/.test(asked)){
-  const priority=arms.filter(e=>e.steady&&!decisions.has(reviewKey(e)))
+  const priority=arms.filter(e=>armPriority(e)&&!decisions.has(reviewKey(e)))
   response={answer:!arms.length?'No arm estimates loaded.':priority.length?
-   'Review estimated wrist proximity at '+priority.slice(0,5).map(e=>e.t.toFixed(1)+'s').join(', ')+'. Contact remains unverified.':
-   'No pending stationary wrist matches. Moving events can be missed.',t:priority[0]?.t}
+   'Review '+priority.slice(0,5).map(e=>armLabel(e).toLowerCase()+' at '+e.t.toFixed(1)+'s').join(', ')+'. Contact remains unverified.':
+   'No pending priority arm movements. Moving events can be missed.',t:priority[0]?.t}
  }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
@@ -506,16 +506,25 @@ $('motionView').onchange=()=>{
  dirty=true;report()
 }
 
+function armPriority(e){
+ return e.steady===true||e.source==='Sustained mutual reach'
+}
+function armLabel(e){
+ if(e.source==='Sustained mutual reach')return 'Mutual reach'
+ if(e.shortTrack)return 'Brief wrist proximity'
+ if(e.source==='Tracked pose')return 'Tracked wrist proximity'
+ return e.kind==='wrists'?'Wrists':'Reach'
+}
 function armList(){
- const priority=arms.filter(e=>e.steady)
+ const priority=arms.filter(armPriority)
  say('armCount',arms.length?priority.length+' priority · '+arms.length+' total':'No pose report')
  $('armHits').replaceChildren();$('armOther').replaceChildren()
  for(const e of arms){
   const key=reviewKey(e),b=document.createElement('button')
   b.disabled=scanning
-  b.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+(e.kind==='wrists'?'Wrists':'Reach')+' · '+e.t.toFixed(1)+'s'
+  b.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+armLabel(e)+' · '+e.t.toFixed(1)+'s'
   b.onclick=()=>{focus={...e,key};inspectPair()}
-  $(e.steady?'armHits':'armOther').append(b)
+  $(armPriority(e)?'armHits':'armOther').append(b)
  }
 }
 $('armFile').onchange=async ev=>{
