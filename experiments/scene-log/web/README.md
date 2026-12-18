@@ -11,3 +11,9 @@ Sources include [OpenCV vtest.avi](https://github.com/opencv/opencv/blob/4.x/sam
 The sample handshake was verified by frame review around 3.6–4.6s. The sample-specific note and slowed crop apply only to the included sample. For new recordings, nearby person boxes of similar vertical position across three or more samples spanning at least one second create review candidates. Their locations are image coordinates, not physical distances. Perspective, crowding, occlusion and camera motion can produce false candidates. Select a candidate to replay its neighborhood at half speed. Mark handshake only after seeing contact. Session decisions change the summary and export. The review panel lists up to 24 candidates. A new clip clears all decisions.
 
 The regression test checks that recorded NanoDet detections alone surface a candidate near the verified handshake and that the automatic output does not claim contact. This tests a known failure case, not general accuracy. The clip was used during development, so independent clips are still needed.
+
+Small objects are screened separately using connected bright regions, geometric shape and local contrast in a higher resolution frame. The method checks only regions near a person detection and can miss small, dark, occluded and low-contrast items. It can also flag clothing or signs. This does not identify paper reliably. The sample's material descriptions are reviewed notes. Reproduce the shape check using FFmpeg and Node from this directory.
+
+```sh
+ffmpeg -loglevel error -i sample.mp4 -vf fps=2 -pix_fmt rgba -f rawvideo - | node detail-test.cjs
+```

@@ -174,10 +174,11 @@ const bg=(el,id,n)=>{el.style.backgroundImage='url('+images[id]+')';el.style.bac
 let rows=[],selected,frame=0,boxes=[],visible=true,signature='',shown=[],brief=[]
 function render(){
  const question=$('q').value.trim().toLowerCase()
- const summaryQuery=/what happened|summar|tell me|how many|shake|shook|handshake|stop|paus|crime|theft|risk|nefarious/.test(question)
+ const summaryQuery=/what happened|summar|tell me|how many|shake|shook|handshake|paper|sheet|rolled|holding|carrying|stop|paus|crime|theft|risk|nefarious/.test(question)
  const q=summaryQuery?'':question, days=$('period').value
- let overview='People crossed the junction in both directions. Two people met beside the green sign and shook hands around 00:04. Later, two pedestrians crossed the grass. The detector saw up to nine people at once around 00:13.'
+ let overview='People crossed the junction in both directions. Two people met beside the green sign and shook hands around 00:04. One held what looks like rolled white paper. A different pedestrian carried a flat white sheet. Later, two pedestrians crossed the grass. The detector saw up to nine people at once around 00:13.'
  if(/shak|shook|handshake|exchange|greet/.test(question))overview='Two people clasped hands beside the green sign around 00:04. No object transfer was verified.'
+ if(/paper|sheet|rolled|holding|carrying/.test(question))overview='Beside the green sign, one person holds what looks like rolled paper. A separate pedestrian in a red-and-navy jacket carries a broad white sheet. Both are visible around 00:04.'
  if(/how many/.test(question))overview='The detector found nine people in consecutive frames around 00:13. A count of distinct visitors is unavailable.'
  if(/crime|risk|theft|nefarious/.test(question))overview='No incident was verified in the sample. An individual’s intent cannot be established from movement.'
  text('overview',overview)

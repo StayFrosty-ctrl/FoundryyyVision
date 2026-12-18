@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),v=$('v'),layer=$('layer')
 const say=(id,value)=>$(id).textContent=value
 const time=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
+const detailCanvas=document.createElement('canvas'),detailCtx=detailCanvas.getContext('2d',{willReadFrequently:true})
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 canvas.width=canvas.height=416
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
@@ -15,6 +16,13 @@ function reviewedEvents(){
 function currentBrief(){
  const reviewed=reviewedEvents()
  const result=sceneSummary(samples,events,v.duration,reviewed)
+ result.details=repeatedItems([...samples.values()].sort((a,b)=>a.t-b.t))
+ result.objects=currentURL?'':'Reviewed sample · The person beside the sign holds a narrow white item resembling rolled paper. A different pedestrian in red and navy carries a flat white sheet.'
+ if(currentURL&&result.details.length){
+  const kinds=[...new Set(result.details.map(d=>d.shape))]
+  result.objects='Review '+kinds.join(' and ')+' white shapes near people. Material uncertain.'
+ }
+ if(result.objects)result.summary+=' '+result.objects
  result.candidates=result.encounters
  result.encounters=result.candidates.filter(e=>!decisions.has(e.start+'-'+Math.round(e.x*20)+'-'+Math.round(e.y*20)))
  if(!reviewed.length&&result.candidates.length){
@@ -74,6 +82,10 @@ function scan(force=false){
   cut=delta.filter(n=>Math.abs(n-mean)>35).length>delta.length*.48
  }
  previous={gray,t};pending={t,cut};last=t;busy=true
+ const factor=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight))
+ const dw=Math.round(v.videoWidth*factor),dh=Math.round(v.videoHeight*factor)
+ if(detailCanvas.width!==dw||detailCanvas.height!==dh){detailCanvas.width=dw;detailCanvas.height=dh}
+ detailCtx.drawImage(v,0,0,dw,dh)
  worker.postMessage({id:epoch,t,pixels,w,h},[pixels.buffer])
 }
 function readyFrame({data}){
@@ -83,7 +95,8 @@ function readyFrame({data}){
  if(data.id!==epoch)return
  ticks.push(performance.now())
  if(inspectionActive)return
- const item={...pending,boxes:data.boxes}
+ const {width,height}=detailCanvas
+ const item={...pending,boxes:data.boxes,items:smallItems(detailCtx.getImageData(0,0,width,height).data,width,height,data.boxes)}
  samples.set(Math.floor(item.t*10),item)
  dirty=true
  if(scanning){
@@ -122,6 +135,19 @@ function report(){
  if(summary.flags.length)marker('Zone flag',summary.flags[0].start)
  updateChapters(summary)
  interactionList(summary)
+ say('itemsText',summary.objects||'No repeated bright shapes found yet.')
+ $('items').replaceChildren()
+ for(const hit of summary.details.slice(0,12)){
+  const b=document.createElement('button')
+  b.textContent=hit.shape+' · '+hit.start.toFixed(1)+'s'
+  b.disabled=scanning
+  b.onclick=()=>{
+   focus={...hit,end:hit.start+1.25,object:true,scale:.13,key:'shape'+hit.start}
+   focus.x=hit.originX;focus.y=hit.originY
+   inspectPair()
+  }
+  $('items').append(b)
+ }
  const mode=$('filter').value
  const list=$('timeline');list.replaceChildren()
  const shown=events.filter(e=>mode==='all'||(mode==='alerts'?e.alert:e.cut)).reverse()
@@ -322,7 +348,7 @@ function updateChapters(summary){
 }
 function seedDemo(){
  if(currentURL)return
- for(const item of sampleFrames)samples.set(Math.floor(item.t*10),item)
+ for(const [i,item] of sampleFrames.entries())samples.set(Math.floor(item.t*10),{...item,items:sampleItems[i]})
  dirty=true;report()
 }
 seedDemo()
@@ -358,12 +384,13 @@ function inspectPair(){
  if(!focus||scanning)return
  stopReel();stopInspect();v.pause()
  $('inspect').hidden=false
+ $('confirm').hidden=$('reject').hidden=!!focus.object
  priorSpeed=v.playbackRate
  inspectionActive=true
  until=Math.min(v.duration,focus.end+1.25)
  v.currentTime=Math.max(0,focus.start-1)
  v.playbackRate=.5
- say('verdict','Check the hand movement before confirming. Review labels last for this session.')
+ say('verdict',focus.object?'Review candidate item at half speed.':'Check the hand movement before confirming. Review labels last for this session.')
  v.play().catch(()=>{stopInspect();say('verdict','Tap replay to try again.')})
  $('inspect').scrollIntoView({block:'center',behavior:'smooth'})
 }

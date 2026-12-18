@@ -95,7 +95,9 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 <div id=pairs class=wrap></div>
 <div id=inspect hidden><canvas width=520 height=340 id=zoom style="width:100%;background:#090b0b;margin:8px 0;border-radius:8px"></canvas>
 <div class=wrap><button id=replay>Replay</button><button id=confirm>Mark handshake</button><button id=reject>Dismiss</button></div><p id=verdict></p></div>
-</div><div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>
+</div><div class=info><h2>Small objects</h2><p id=itemsText></p><div id=items class=wrap></div>
+<small>White shapes near people · Tap for a closer look. Reflections and clothing can trigger a match. Material requires review.</small></div>
+<div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>
 <div id=chapters></div>
 <div class="top between"><h2>Review queue</h2><select id=filter aria-label="Filter"><option value=all>All events</option><option value=alerts>Zone flags</option><option value=changes>View changes</option></select></div>
 <div id=timeline></div>
@@ -103,4 +105,4 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 </div>
 <div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
 </main>
-<script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>
+<script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script></html>

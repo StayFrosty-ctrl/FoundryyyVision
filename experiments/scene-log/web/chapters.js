@@ -20,6 +20,7 @@ function chapters(summary,events,duration){
 }
 function queryFootage(q,s,events,samples,duration){
  if(/shak|shook|greet|meet|interaction/.test(q))return {answer:answerScene(q,s),t:s.reviewed?.[0]?.t??s.encounters?.[0]?.start}
+ if(/paper|sheet|rolled|holding|carrying|white item/.test(q))return {answer:s.objects||'No repeated white shapes verified. Small items can be missed.',t:s.details?.[0]?.start}
  const match=q.match(/\b(?:(\d+):([0-5]\d)|(\d+(?:\.\d+)?)\s*(?:seconds?|s)\b)/)
  if(match){
   const t=match[3]?+match[3]:Number(match[1])*60+Number(match[2])
