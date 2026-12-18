@@ -57,3 +57,21 @@ python temporal/action_clips.py recording.mp4 scene-activity.json data/action-cl
 ```
 
 The second command creates silent 224×224 clips and an [MMAction2 VideoDataset](https://github.com/open-mmlab/mmaction2/blob/main/mmaction/datasets/video_dataset.py) annotation file from explicitly confirmed reviews. Verify crops and labels before use. A rejected turn is not a background label. Split by recording and camera before augmentation. Explicit background and handoff labels need separate manual annotation. Use a matching frame sampler for the exported short sequences, not the default long-clip stride. [X3D-S](https://github.com/open-mmlab/mmaction2/tree/main/configs/recognition/x3d) is a candidate for a future RGB comparison. Neither MMAction2 nor [PyTorch Geometric Temporal](https://github.com/benedekrozemberczki/pytorch_geometric_temporal) is a runtime dependency. Check checkpoint and dataset terms separately from code licenses.
+
+## Optional VideoMAE experiment
+
+The [Kinetics classifier](https://huggingface.co/MCG-NJU/videomae-base-finetuned-kinetics/tree/488eb9a0565f257b32866000305c8178965eb9f6) is marked **CC BY-NC 4.0**. Its weights are excluded from the repository and hosted Site. Use only where licensed. The pretraining checkpoint does not have an action head. The Kinetics label set includes shaking hands but has no general handoff label.
+
+Use Python 3.11+ with the scene-log requirements. Supply model.safetensors and config.json from the linked revision in a local directory. The CPU experiment checks the exact SHA-256 and implements the forward pass in NumPy, using approximate GELU and square subject crops. It has not been parity-tested against Transformers. It samples 16 frames over roughly two seconds and ranks all 400 labels. Do not interpret the score as calibrated confidence.
+
+```sh
+mkdir -p data/motion
+node temporal/sample-report.cjs >data/motion/candidates.json
+OPENBLAS_NUM_THREADS=2 python temporal/video_probe.py web/sample.mp4 data/motion/candidates.json "$checkpoint/model.safetensors" "$checkpoint/config.json" >data/motion/actions.jsonl
+python temporal/review.py web/sample.mp4 data/motion/candidates.json --pixel-report data/motion/actions.jsonl --minimum 0.5 --limit 2
+python temporal/test_review.py
+```
+
+The optional score cutoff is an example for controlling local Qwen cost. With no pixel report, the cutoff applies to the trajectory model. Suppressing a Qwen request never removes a dashboard flag. The demo uses previously reviewed campus data in its motion checkpoint. For other recordings use the browser JSON exported alongside the matching video. Confirm the original timestamps and framing before interpreting any crop.
+
+In the 17-window campus run, shaking hands ranked 370th and 383rd in the two windows covering the greeting. Its best rank anywhere was 32nd. Zero windows passed the example 0.5 cutoff. This failed experiment supports retaining trajectory review independent of clip classification. It does not benchmark the official Transformers runtime.

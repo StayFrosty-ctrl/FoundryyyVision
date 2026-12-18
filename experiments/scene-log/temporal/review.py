@@ -37,19 +37,40 @@ def crop_sheet(cap,hit):
     return engine.sheet(views)[1]
 
 
+def select(report, minimum, pixel_report=None):
+    if not 0<=minimum<=1:
+        raise ValueError('Choose a score between 0 and 1')
+    if pixel_report is None:
+        hits=report['findings']['neural']
+    else:
+        # Only accept pixel results linked to a candidate from this scan.
+        candidates=report['findings']['candidates']
+        hits=[]
+        for line in pixel_report.read_text().splitlines():
+            row=json.loads(line)
+            hit=row['candidate']
+            if hit not in candidates:
+                raise ValueError('Pixel result from a different scan')
+            t=hit.get('t',(hit['start']+hit['end'])/2)
+            hits.append(dict(hit,t=t,score=row['handshake_score'],score_source='VideoMAE'))
+    return sorted((h for h in hits if minimum<=h['score']<=1),key=lambda e:-e['score'])
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('video',type=Path)
     p.add_argument('report',type=Path)
     p.add_argument('--limit',type=int,default=1)
+    p.add_argument('--minimum',type=float,default=0)
+    p.add_argument('--pixel-report',type=Path)
     args=p.parse_args()
     if not args.video.is_file():
         p.error('Supply a local video file')
     report=json.loads(args.report.read_text())
-    hits=report['findings']['neural']
+    hits=select(report,args.minimum,args.pixel_report)
     cap=cv2.VideoCapture(str(args.video.resolve()))
     try:
-        for hit in sorted(hits,key=lambda e:-e['score'])[:max(0,args.limit)]:
+        for hit in hits[:max(0,args.limit)]:
             result={'candidate':hit,'verified':False}
             try:
                 events=engine.describe(crop_sheet(cap,hit))
