@@ -1,11 +1,13 @@
 // Build a compact edit list. The original recording stays in the video element.
 function chapters(summary,events,duration){
  const candidates=[]
- function add(label,t,note){
-  if(Number.isFinite(t))candidates.push({label,t,note,start:Math.max(0,t-1.5),end:Math.min(duration,t+3)})
+ function add(label,t,note,kind){
+  if(Number.isFinite(t))candidates.push({label,t,note,kind,start:Math.max(0,t-1.5),end:Math.min(duration,t+3)})
  }
- for(const note of summary.reviewed||[])add(note.label||'Reviewed handshake',note.t,note.detail)
- for(const hit of summary.encounters||[])if(hit.kind)add(({return:'Possible double-back',approach:'Approach to pair',separation:'Close pass'})[hit.kind],hit.t??hit.start,'Review movement · Contact unverified')
+ for(const note of summary.reviewed||[])add(note.label||'Reviewed handshake',note.t,note.detail,note.kind||"handshake")
+ for(const e of summary.pairReview||[])if(!(e.votes<2))add('Possible handshake',e.t,'Check for contact','handshake')
+ for(const e of summary.evidence||[])if(e.kind==='transferReview')add('Possible holder change',e.t,'Compare before and after','transferReview')
+ for(const hit of summary.encounters||[])if(hit.kind)add(({return:'Possible double-back',approach:'Approach to pair',separation:'Close pass'})[hit.kind],hit.t??hit.start,'Review movement · Contact unverified',hit.kind)
  const nearby=summary.encounters?.find(e=>!e.kind)
  if(!summary.reviewed?.length&&nearby)add('Possible interaction',nearby.start,'Nearby detections · Check for contact')
  for(const e of summary.flags.slice(0,6))add('Watch area',e.start,e.label+' detected for '+(e.end-e.start).toFixed(1)+'s')

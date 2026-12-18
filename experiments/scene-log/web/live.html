@@ -4,31 +4,32 @@
 <link rel="stylesheet" href="studio.css">
 <header><nav>
 <a class=brand href="live.html"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M4 13V5h8m12 0h8v8M4 23v8h8m12 0h8v-8"/><path d="M7 18Q18 4 29 18Q18 32 7 18Z"/><circle cx="18" cy="18" r="3" fill="currentColor"/></svg>Foundryyy<span>Vision</span></a>
-<a href="./" class=archive>Scene explorer ↗</a>
-<div class=spacer></div><button id=sample>Load sample</button><button class=cta id=choose><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M10 13V2m-5 5 5-5 5 5M3 12v5h14v-5"/></svg>Open video</button><input id=file type=file hidden accept="video/*"></nav></header>
+<a href="archive.html" class=archive>Archive ↗</a>
+<div class=spacer></div><button id=sample>Sample</button><button class=cta id=choose><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M10 13V2m-5 5 5-5 5 5M3 12v5h14v-5"/></svg>Open video</button><input id=file type=file hidden accept="video/*"></nav></header>
 <main>
-<div class="between heading"><div><div class=kicker>Video review</div><h1 id=name>Campus crossing</h1></div><button id=expand aria-label="Expand or collapse player" aria-pressed=false><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5"/></svg><span>Expand</span></button></div>
+<div class="between heading"><div><div class=kicker><i></i> Video review</div><h1 id=name>Campus crossing</h1></div><button id=expand aria-label="Expand or collapse player" aria-pressed=false><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5"/></svg><span>Expand</span></button></div>
 <div class=desk>
 <section id=viewer>
-<div class="between toolbar"><div class=wrap><select id=layerSelect aria-label="Detection overlay"><option value=all>All objects</option><option value=person>People</option><option value=vehicle>Vehicles</option></select><button id=show aria-pressed=false>Boxes off</button></div><button id=mark>＋ Mark</button></div>
+<div class="between toolbar"><div class=wrap><select id=layerSelect aria-label="Detection overlay"><option value=all>All tracks</option><option value=person>People</option><option value=vehicle>Vehicles</option></select><button id=show aria-pressed=false>Tracks off</button></div><div class=wrap><button id=quickScan>Scan video</button><button id=mark>＋ Add mark</button></div></div>
 <div id=markPanel hidden><div class=wrap><select id=markType aria-label="Type of mark"><option>Object</option><option>Handshake</option></select><input id=objectName maxlength=32 placeholder="Object name" aria-label="Object name"><button id=cancelMark>Cancel</button></div><small id=markHint>Tap the object or the point of contact in the video.</small></div>
 <div id=stage><video id=v muted playsinline preload=auto src="sample.mp4"></video><div id=layer></div></div>
 <div class=transport>
-<div id=track><input type=range min=0 max=20 step=.01 value=0 id=seek aria-label="Video position"><div id=pins></div></div>
-<div class=between><div class=wrap><button id=play class=cta>▶ Play</button><span id=stamp class=mono>00:00 / 00:20</span></div><div class=wrap><select aria-label="Playback speed" id=speed><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id=zoomBtn aria-pressed=false>Zoom in</button></div></div></div>
-<div id=selected hidden><div class=between><b id=selection></b><button id=clearFocus aria-label="Clear highlight">×</button></div><div class=wrap><button id=closeup>Inspect</button><button id=unmark hidden>Remove mark</button><small id=source></small></div></div>
+<div id=film><canvas width=1536 height=72 id=strip aria-hidden=true></canvas><div id=track><input type=range min=0 max=20 step=.01 value=0 aria-label="Seek video" id=seek><div id=pins></div></div></div>
+<div class=between><div class=wrap><button id=back title="Back one second (←)" aria-label="Back one second"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h2v14H3zm3 7 10-7v14z"/></svg></button><button id=play class=cta aria-label="Play or pause">▶ Play</button><button id=forward title="Forward one second (→)" aria-label="Forward one second"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M15 3h2v14h-2zM4 3l10 7-10 7z"/></svg></button><span id=stamp class=mono>00:00 / 00:20</span></div><div class=wrap><select aria-label="Playback speed" id=speed><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id=zoomBtn aria-pressed=false>Zoom in</button></div></div></div>
+<div id=selected hidden><div class=between><b id=selection></b><button id=clearFocus aria-label="Clear highlight">×</button></div><div class=wrap><button id=contextReplay hidden>Play from before</button><button id=closeup>Inspect</button><button id=unmark hidden>Remove mark</button><small id=source></small></div></div>
 <div id=inspect hidden><canvas width=520 height=340 id=zoom style="width:100%;background:#090b0b;margin:8px 0;border-radius:8px"></canvas>
 <div class=wrap><button id=replay>Replay</button><button id=motion>Mark movement</button><button id=confirm>Mark handshake</button><button id=reject>Dismiss</button></div><p id=verdict></p></div>
 
 </section>
 <section class=side>
-<div class="between top"><h2>Moments <span id=momentCount></span></h2><button id=reel>▶ Highlights</button></div>
+<div class="between top"><h2>Event timeline <span id=momentCount></span></h2><button id=reel>Play highlights</button></div>
 <div id=tabs><button data-tab="All" aria-pressed=true>All</button><button data-tab="Movement">Movement</button><button data-tab="Objects">Objects</button><button data-tab="Marked">Marked</button></div>
 <div id=moments></div>
 <div id=askBox><form id=ask style="display:flex;gap:6px;margin-top:16px"><input id=question placeholder="Ask about this video…" style="width:100%;min-width:0;" aria-label="Ask about the video"><button class=cta>Ask</button></form>
 <p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button></div></section></div>
 <section class=brief><div class=between><h2>Video summary</h2><button id=more aria-expanded=false>Read more</button></div><p id=brief>Play the video to build a summary.</p><div id=markers class=wrap></div></section>
-<div class=tools>
+<details id=toolbox><summary>Analysis tools <small>Models, watch areas, interaction review and exports</small></summary><div class=tools>
+<details><summary>Import GPU analysis</summary><div class=pad><p>Open the original video first. Reports must match the video hash. For handshakes, each view uses a different crop and duration. Agreement helps prioritize review and does not prove contact.</p><label>GPU interaction report<input id=pairFile type=file accept=".json"></label><small id=pairNote role=status></small></div></details>
 <details id=engines><summary>Models &amp; tracking</summary><div class=pad>
 <label>Person tracking <select id=tracker><option value=byte>ByteTrack · sparse video</option><option value=classic>Original tracker</option></select></label>
 <p>WebGPU when available, with a CPU fallback. Use the bundled NanoDet or choose these exact local weights.</p>
@@ -43,7 +44,7 @@
 <div class=wrap><input id=prompt placeholder="white paper" maxlength=64 aria-label="Object prompt"><button id=findObject>Find in frame</button></div><small id=promptNote role=status></small></div></details>
 <details id=analysis><summary>Scan &amp; detection layers</summary><div class=pad><p id=load role=status>Loading NanoDet… Your video stays in this tab.</p><div class=wrap style="margin-top:12px"><button id=full disabled>Scan full video</button><small id=progress>Two samples per second</small></div><progress style="width:100%;accent-color:var(--green)" hidden id=meter></progress>
 <small id=provenance>Precomputed sample · NanoDet at 2 Hz</small><p class=wrap id=tags></p>
-<small id=rate></small><small id=stats></small><div class="wrap legend"><span style="color:#b6ee74">▮ People</span><span style="color:#71d7fd">▮ Vehicles</span><span class=dim>▂ Sampled</span><span class=warn>▬ Watch area</span><span style="color:#c39dfc">▏ View change</span></div>
+<small id=rate></small><small id=stats></small><div class="wrap legend"><span style="color:#b6ee74">▮ People</span><span style="color:#71d7fd">▮ Vehicles</span><span class=dim>▂ Sampled</span><span class=warn>▬ Watch area</span><span style="color:#ffac62">▏ View change</span></div>
 <div style="position:relative"><canvas id=ribbon aria-label="Activity timeline. Use the slider below to seek."></canvas><i id=needle></i></div>
 </div></details>
 <details><summary>Watch area</summary><div class="info"><div class="between wrap"><h2>Watch area</h2><button id=clear>Clear zone</button></div>
@@ -64,7 +65,7 @@
 <div class=wrap id=armHits></div>
 <details><summary>More arm candidates and local analysis</summary>
 <small>Other reaches may include ordinary walking. For your own clip, run arms.py for general arm movement or pairs.py with trained weights for tracked pairs on the video and exported JSON, then load the resulting pose report.</small>
-<input type=file id=armFile accept=".json" aria-label="Local pose report"><small id=armNote role=status></small><div class=wrap id=armOther></div>
+<label>Offline pose report</label><input type=file id=armFile accept=".json" aria-label="Local pose report"><small id=armNote role=status></small><div class=wrap id=armOther></div>
 </details></div>
 <div id=pairs class=wrap style="margin-top:12px"></div>
 <details style="margin-top:12px"><summary>Log a missed movement</summary>
@@ -82,6 +83,6 @@
 <details><summary>Event log &amp; export</summary><div class="top between"><h2>Review queue</h2><select id=filter aria-label="Filter"><option value=all>All events</option><option value=alerts>Zone flags</option><option value=changes>View changes</option></select></div>
 <div id=timeline></div>
 <div class="info wrap"><button id=save>Export JSON</button><button id=reset>Reset log</button></div><div id=chapters></div></details>
-</div>
-<footer><a href="architecture.html">Architecture review ↗</a> · <a href="./">Open scene explorer ↗</a><div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
-</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="live.js"></script><script src="studio.js"></script></html>
+</div></details>
+<footer><a href="architecture.html">Architecture review ↗</a> · <a href="archive.html">Open scene explorer ↗</a><div id=pipeline class=dim style="margin-top:16px">Local video processing · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
+</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="pair-report.js"></script><script src="sample-review.js"></script><script src="live.js"></script><script src="sample-tracks.js"></script><script src="playback.js"></script><script src="studio.js"></script></html>

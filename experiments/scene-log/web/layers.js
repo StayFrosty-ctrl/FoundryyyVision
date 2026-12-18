@@ -24,7 +24,7 @@ function activityRibbon(canvas,samples,duration,events) {
  }
  for(const e of events){
   if(!e.alert&&!e.cut)continue
-  ctx.fillStyle=e.alert?'#ffc87d':'#c39dfc'
+  ctx.fillStyle=e.alert?'#ffc87d':'#ffac62'
   ctx.fillRect(width*e.start/duration,e.alert?78:90,Math.max(4,width*(e.end-e.start)/duration),9)
  }
 }

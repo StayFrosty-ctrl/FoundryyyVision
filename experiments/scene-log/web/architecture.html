@@ -28,7 +28,7 @@ async function read(){
  const body=get('documentBody')
  body.replaceChildren()
  for(const [i,block] of doc.trim().split(/\n\n+/).entries()){
-  if(block.startsWith('# ')){get('title').textContent=block.slice(2);continue}
+  if(i===0&&block.startsWith('# ')){get('title').textContent=block.slice(2);continue}
   const heading=block.startsWith('## ')
   const el=document.createElement(heading?'h2':block.startsWith('    ')?'pre':'p')
   if(heading){
@@ -41,7 +41,7 @@ async function read(){
  }
  get('copy').disabled=false
  get('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(doc);get('message').textContent='Copied all 14 sections'}
+  try{await navigator.clipboard.writeText(doc);get('message').textContent='Copied the full architecture'}
   catch{
    const field=get('raw');field.hidden=false;field.value=doc;field.focus();field.select()
    get('message').textContent='Text selected. Use Copy.'

@@ -4,6 +4,7 @@ const time=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0
 const detailCanvas=document.createElement('canvas'),detailCtx=detailCanvas.getContext('2d',{willReadFrequently:true})
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 canvas.width=canvas.height=416
+let boxTime=-1,gpuEvents=[],gpuTracks=null,videoGeneration=0
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
 let studio=null
 let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
@@ -29,7 +30,7 @@ function motionReport(frames,rules){
   const hits=MotionTCN.detect(sequence,motionWeights[key])
   const evidence=trackEvidence(linked)
   const ranked=rankPose(linked,evidence.filter(e=>e.kind==='wrists'),poseWeights)
-  motionCache={key,tracked,evidence,ranked,hits:tracked?checkTurns(sequence,hits):hits}
+  motionCache={key,tracked,linked,evidence,ranked,hits:tracked?checkTurns(sequence,hits):hits}
  }
  const neural=motionCache.hits
  const extra=mode==='combined'&&!trackerMode()&&typeof extraMotion==='function'?
@@ -64,11 +65,16 @@ function currentBrief(){
   result.summary+=' Review '+new Intl.ListFormat('en').format(result.timeline.map(i=>i.detail))+'.'
   if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
+ result.pairReview=gpuEvents.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
+ result.evidence=[...(result.evidence||[]),...gpuEvents.filter(e=>e.kind==='transferReview'&&!decisions.has(reviewKey(e)))]
+ const likely=result.pairReview.filter(e=>!(e.votes<2))
+ if(likely.length)result.summary+=' Possible handshake near '+time(likely[0].t)+'. Review the highlighted pair.'
+ if(likely.length<result.pairReview.length)result.summary+=' Other contact is unclear and remains in the review queue.'
  const transfer=result.evidence?.find(e=>e.kind==='transferReview')
  if(transfer)result.summary+=' Review a possible change of holder for '+transfer.label+' at '+transfer.t.toFixed(1)+'s. Transfer unverified.'
  return result
 }
-function status(msg){say('load',msg);if(/unavailable|cannot|could not/i.test(msg))$('analysis').open=true}
+function status(msg){say('load',msg);if(/unavailable|cannot|could not/i.test(msg))$('toolbox').open=$('analysis').open=true}
 function fail(){
  if(scanning)finish(false)
 
@@ -90,7 +96,7 @@ function paint(){
  if(zone)rect(zone,'zone')
  studio?.paint()
  if(!visible)return
- for(const b of boxes){
+ for(const b of studio?.tracked()??boxes){
   if($('layerSelect').value==='person'&&b.label!=='person')continue
   if($('layerSelect').value==='vehicle'&&!['truck','motorcycle','car','bus'].includes(b.label))continue
   const el=rect(b,'box'),label=document.createElement('span')
@@ -103,6 +109,7 @@ function paint(){
 }
 function scan(force=false){
  if(scanning&&!force)return
+ if(!force&&!currentURL&&engineName==='nano'&&!modelFiles.pose&&samples.size>=40&&!zone)return
  if(inspectionActive||!ready||busy||v.seeking||v.readyState<2||drawing||Math.abs(v.currentTime-last)<.12)return
  const side=canvas.width
  const scale=side/Math.max(v.videoWidth,v.videoHeight),w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale)
@@ -145,16 +152,17 @@ function readyFrame({data}){
  const item={...pending,boxes:data.boxes,support:data.support||[],items:smallItems(detailCtx.getImageData(0,0,width,height).data,width,height,data.boxes)}
  motionCache=null; samples.set(Math.floor(item.t*10),item)
  dirty=true
+ studio?.thumbnail(item.t)
  if(scanning){
   position++
   $('meter').value=position
-  say('progress',position+' / '+total+' frames')
+  say('quickScan','Stop · '+Math.round(position/total*100)+'%');say('progress',position+' / '+total+' frames')
   if(position>=total)finish(true)
   else advance()
   return
  }
  if(Math.abs(v.currentTime-data.t)<.8){
-  boxes=data.boxes;paint()
+  boxTime=data.t;boxes=data.boxes;paint()
   say('tags',[...new Set(boxes.map(b=>b.label))].map(k=>k+' × '+boxes.filter(b=>b.label===k).length).join('   ·   ')||'No supported objects detected')
  }
 }
@@ -215,7 +223,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- stopLookup();promptRows=[];say('promptNote','');studio?.reset()
+ videoGeneration++;gpuTracks=null;gpuEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -231,7 +239,6 @@ function load(src,name){
  if(!currentURL&&engineName==='nano'&&!modelFiles.pose)seedDemo()
  studio?.loaded()
 }
-$('layerSelect').onchange=paint
 $('ribbon').onclick=e=>{
  if(scanning||!Number.isFinite(v.duration))return
  const r=e.currentTarget.getBoundingClientRect()
@@ -261,25 +268,50 @@ layer.onpointerup=e=>{
 layer.onpointercancel=()=>{zone=null;draw(false);paint();dirty=true}
 $('draw').onclick=()=>{v.pause();studio?.cancel();draw(!drawing);if(drawing)$('stage').scrollIntoView({block:'center'})}
 $('clear').onclick=()=>{zone=null;draw(false);paint();dirty=true}
-$('show').onclick=()=>{visible=!visible;$('show').setAttribute('aria-pressed',visible);$('show').classList.toggle('active',visible);say('show',visible?'Boxes on':'Boxes off');paint()}
+$('show').onclick=()=>{visible=!visible;$('show').setAttribute('aria-pressed',visible);$('show').classList.toggle('active',visible);say('show',visible?'Tracks on':'Tracks off');paint()}
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=e=>{const f=e.target.files[0];if(f){localFile=f;load(URL.createObjectURL(f),f.name)};e.target.value=''}
 $('sample').onclick=()=>{localFile=null;load('sample.mp4','Campus crossing · 20s')}
 $('play').onclick=()=>{draw(false);if(v.paused)v.play().catch(()=>status('Could not play this file. Try H.264 MP4.'));else v.pause()}
 $('speed').onchange=()=>v.playbackRate=Number($('speed').value)
-$('seek').oninput=()=>v.currentTime=Number($('seek').value)
+$('layerSelect').onchange=()=>{if(!visible)$('show').click();else paint()}
+$('seek').oninput=()=>{
+ stopInspect();stopReel()
+ v.currentTime=Number($('seek').value)
+ studio?.clock()
+}
 $('reset').onclick=reset
 for(const id of ['kind','threshold','filter'])$(id).onchange=()=>{dirty=true;report()}
-$('save').onclick=async()=>{
- const file=localFile
- let video_sha256
- try{
+async function videoHash(file){
   const blob=file||await (await fetch('sample.mp4')).blob()
   const hash=await hashwasm.createSHA256()
   hash.init()
   for(let n=0;n<blob.size;n+=4194304)hash.update(new Uint8Array(await blob.slice(n,n+4194304).arrayBuffer()))
-  video_sha256=hash.digest('hex')
- }catch{return status('Could not hash this video for export.')}
+  return hash.digest('hex')
+}
+$('pairFile').onchange=async event=>{
+ const inputReport=event.target.files[0],file=localFile,generation=videoGeneration
+ if(!inputReport)return
+ try{
+  if(inputReport.size>32000000)throw Error()
+  const parsed=JSON.parse(await inputReport.text())
+  const sha=await videoHash(file)
+  if(file!==localFile||generation!==videoGeneration)return
+  const matches=pairEvents(parsed,sha,v.duration)
+  const linked=importTracks(parsed,v.duration)
+  const changes=transferEvents(parsed,v.duration)
+  gpuTracks=linked.length?playbackTracks([],.25,linked):null
+  gpuEvents=[...matches,...changes].sort((a,b)=>a.t-b.t)
+  paint()
+  const unclear=matches.filter(e=>e.votes<2).length
+  say('pairNote',(matches.length-unclear)+' possible handshakes · '+unclear+' unclear contacts · '+changes.length+' changes of holder to review.')
+  dirty=true;report();if(gpuEvents.length)studio.query(gpuEvents[0].t)
+ }catch{say('pairNote','Could not match the GPU report to this video.')}
+}
+$('save').onclick=async()=>{
+ const file=localFile
+ let video_sha256
+ try{video_sha256=await videoHash(file)}catch{return status('Could not hash this video for export.')}
  if(file!==localFile)return status('Video changed. Export again.')
  report()
  const a=document.createElement('a')
@@ -294,7 +326,7 @@ v.onerror=()=>{if(scanning)finish(false);status('Cannot decode video. Try H.264 
 new ResizeObserver(layout).observe(v)
 if(v.readyState>=1)v.onloadedmetadata()
 if(v.requestVideoFrameCallback){
- const frame=()=>{paints.push(performance.now());v.requestVideoFrameCallback(frame)}
+ const frame=(_,meta)=>{studio?.clock(meta.mediaTime);paints.push(performance.now());v.requestVideoFrameCallback(frame)}
  v.requestVideoFrameCallback(frame)
 }
 setInterval(()=>{
@@ -306,7 +338,7 @@ setInterval(()=>{
 setInterval(()=>{
  $('needle').style.left=(100*v.currentTime/(v.duration||1))+'%'
  $('seek').value=v.currentTime
- studio?.clock()
+ if(!v.requestVideoFrameCallback||v.paused)studio?.clock()
  say('stamp',time(v.currentTime)+' / '+time(v.duration||0))
  if(last>=0&&v.currentTime-last>.8&&boxes.length){boxes=[];paint();say('tags','Updating…')}
  scan()
@@ -325,7 +357,7 @@ function finish(done){
  scanning=false
  for(const k of ['sample','choose','play','reset','seek','draw'])$(k).disabled=false
  $('meter').hidden=true
- say('full','Scan full video')
+ say('full','Scan full video');say('quickScan','Scan video')
  say('progress',done?'Scan complete':'Partial scan · review available samples')
  v.currentTime=restore
  invalidate();dirty=true;report()
@@ -354,7 +386,7 @@ $('full').onclick=()=>{
  for(const k of ['sample','choose','play','reset','seek','draw'])$(k).disabled=true
  $('analysis').open=true;
  $('meter').hidden=false;$('meter').max=total;$('meter').value=0
- say('full','Stop scan');advance()
+ say('quickScan','Stop scan');say('full','Stop scan');advance()
 }
 try{
  setupModels();startDetector()
@@ -368,7 +400,7 @@ function jumpTo(t){
 }
 function stopReel(){
  playingReel=-1
- say('reel','▶ Highlights')
+ say('reel','Play highlights')
 }
 function playChapter(i){
  stopInspect()
@@ -377,6 +409,7 @@ function playChapter(i){
  playedTo=reel[i].end
  say('reel','Stop · '+(i+1)+' / '+reel.length)
  v.currentTime=reel[i].start
+ studio?.chapter(reel[i].t,reel[i].kind);dirty=true
  v.play().catch(stopReel)
 }
 $('reel').onclick=()=>{
@@ -387,7 +420,7 @@ v.addEventListener('timeupdate',()=>{
  if(playingReel>=0&&!v.seeking&&!v.paused&&v.currentTime>=playedTo-.08)playChapter(playingReel+1)
 })
 v.addEventListener('ended',stopReel)
-$('queryJump').onclick=()=>studio?studio.query(queryTime):jumpTo(queryTime)
+$('queryJump').onclick=()=>studio?studio.query(queryTime,/shak|shook/.test(asked)?'handshake':undefined):jumpTo(queryTime)
 function updateChapters(summary){
  if(playingReel<0)reel=Number.isFinite(v.duration)?chapters(summary,events,v.duration):[]
  $('reel').disabled=scanning||!reel.length
@@ -400,7 +433,7 @@ function updateChapters(summary){
   stamp.className='mono';stamp.textContent=time(c.t)
   const body=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small')
   title.textContent=c.label;detail.textContent=c.note
-  body.append(title,detail);b.append(stamp,body);b.onclick=()=>jumpTo(c.t)
+  body.append(title,detail);b.append(stamp,body);b.onclick=()=>studio?studio.query(c.t,c.kind):jumpTo(c.t)
   cards.append(b)
  }
  if(!reel.length)say('chapters','No highlights detected yet.')
@@ -420,6 +453,10 @@ function updateChapters(summary){
   const e=summary.evidence?.find(e=>e.kind==='transferReview')
   response={answer:e?'Possible change of holder for '+e.label+' near '+time(e.t)+'. Check who held it before and after. Transfer unverified.':'No tracked change of holder flagged. Occlusion or missed objects can hide a transfer.',t:e?.t}
  }
+ if(/hand.?shak|shook hands/.test(asked)&&summary.pairReview?.length){
+  const e=summary.pairReview.find(hit=>!(hit.votes<2))||summary.pairReview[0]
+  response={answer:(e.votes<2?'No consistent handshake evidence. Check unclear contact near ':'Possible handshake near ')+time(e.t)+'. Review the pair to verify contact.',t:e.t}
+ }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
  if(response)say('answer',(summary.coverage<99.99?'Partial view. ':'')+response.answer)
@@ -438,7 +475,7 @@ $('contact').ontoggle=()=>{
  else $('crop').pause()
 }
 if(location.hash==='#handshake'){
- $('advanced').open=true
+ $('toolbox').open=true;$('advanced').open=true
  $('contact').open=true
  $('contact').scrollIntoView({block:'center'})
 }
@@ -475,9 +512,9 @@ function inspectPair(){
  stopReel();stopInspect();v.pause()
  studio?.inspect(focus)
  $('inspect').hidden=false
- $('confirm').hidden=!!focus.object||['return','sizePeak'].includes(focus.kind)
+ $('confirm').hidden=!!focus.object||['return','sizePeak','transferReview'].includes(focus.kind)
  $('motion').hidden=$('reject').hidden=!!focus.object
- $('motion').textContent='Mark '+({sizePeak:'size change',wrists:'wrist proximity',reach:'reach',return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
+ $('motion').textContent='Mark '+({transferReview:'object proximity',sizePeak:'size change',wrists:'wrist proximity',reach:'reach',return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
  priorSpeed=v.playbackRate
  inspectionActive=true
  until=Math.min(v.duration,focus.end+(focus.kind==='approach'?2.5:1.25))
@@ -505,7 +542,7 @@ function reviewPair(confirmed,motion=false){
  if(!focus)return
  v.pause();stopInspect()
  const t=focus.t??(focus.start+focus.end)/2
- const kind=motion?(focus.kind||'proximity'):'handshake'
+ const kind=motion?(focus.kind==='transferReview'?'objectProximity':focus.kind||'proximity'):'handshake'
  const action=motion?$('motion').textContent.slice(5):'handshake'
  decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,baselinePriority:focus.baselinePriority,poseFeatures:focus.poseFeatures,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,scale:focus.scale,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
  say('verdict',confirmed?'Saved as reviewed · '+action:'Candidate dismissed.')

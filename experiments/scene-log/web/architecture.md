@@ -8,7 +8,7 @@ The implementation lives in experiments/scene-log on the feature/local-video-not
 
 The browser and batch scanner can now feed a common encrypted ledger by explicit import. The older service still has a separate database.
 
-1. The private hosted site serves static files. Its root page is a read-only sample archive. The live.html page analyzes selected video files inside the browser. It can show object boxes, review movements, create time-and-position marks, answer supported questions and export JSON.
+1. The private hosted site serves static files. Its root opens the video player. The read-only sample archive lives at archive.html. The live.html page analyzes selected video files inside the browser. It can show object boxes, review movements, create time-and-position marks, answer supported questions and export JSON.
 2. The local Python service indexes multiple recordings, stores evidence in SQLite and sends selected images to a local vision-language model through Ollama. It has its own dashboard and review UI.
 3. The offline tools train and test movement and pair classifiers, extract pose evidence, and run optional visual experiments. An operator moves data between these tools and the player using files. A browser export does not automatically update the service database or start training.
 
@@ -113,13 +113,15 @@ The broad and tracked reports are alternatives in the import UI. Loading a new a
 
 ## 7. Dashboard, highlighting and evidence
 
-The hosted root shows a 79.5-second OpenCV sample history with five reviewed windows, evidence sheets and search. Its object chips can isolate a class in a snapshot. The interactive player bundles the first 20 seconds with cached detections and pose evidence. The root and player therefore cover different lengths.
+The separate archive at archive.html shows a 79.5-second OpenCV sample history with five reviewed windows, evidence sheets and search. Its object chips can isolate a class in a snapshot. The interactive player bundles the first 20 seconds with cached detections and pose evidence. The hosted root opens the player.
+
+The filmstrip and event list follow media time. A selected point appears only while paused on that moment. During playback the player shows short-lived outlines for matching person tracks. Imported pairs use the report's track IDs. The sample uses separate 10 Hz tracks, so it associates nearby people by position. Manual object marks do not invent a track. The continuous Tracks control starts off. The player interpolates nearby observations with the same ID and avoids extending a box across a long gap or known cut. Browser video-frame callbacks drive overlays where available.
 
 The interactive view groups the player, moments, question box and expandable summary. Advanced sections preserve the scan, watch area, model source, arm report import, missed-event log, event queue and JSON export. The moments list is a selection of evidence. Detailed queues contain additional proposals.
 
 Selecting a moment seeks to its timestamp and highlights an image region when coordinates are available. A manual mark pauses playback. Choose Object or Handshake, optionally name the object, and tap the target in the frame. The player stores the time and normalized point. A rectangle around a point is an inspection aid, not a segmentation mask. The mark is local to that moment. A user can remove it. Time-only notes lack a precise region.
 
-The campus handshake at 4.1 seconds is a reviewed annotation. The pair was observed together for approximately 0.4 seconds, with two nearby wrist observations spanning 0.1 seconds. The candidate at 7.9 seconds is a possible interaction. An exchange remains unverified. The two white-item notes are reviewed descriptions. Cached example thumbnails and notes are specific to the sample and are excluded from new uploads and motion-model features.
+The campus handshake at 4.1 seconds is a reviewed annotation. The offline GPU runner independently proposed the same interaction at 4.0 seconds. Its video input contains neither the review nor the time of interest. The pair was observed together for approximately 0.4 seconds, with two nearby wrist observations spanning 0.1 seconds. The candidate at 7.9 seconds is a possible interaction. An exchange remains unverified. The two white-item notes are reviewed descriptions. Cached example thumbnails and notes are specific to the sample and are excluded from new uploads and motion-model features.
 
 Browser export includes the video SHA-256, clip name, duration, watch settings, summary, findings, movement candidates, arm observations, person samples, reviewer decisions and nearby observation windows. It does not embed the original video. Export before reset, changing files or reloading. There is no general session restore from the exported JSON.
 
@@ -259,7 +261,7 @@ The practical review question is whether an observer can follow a summary senten
 
 On the campus clip, YOLO11n plus the new tracker recovered three of four motion probes versus one with the original association. NanoDet recovered three with either. On 20 cached surveillance clips the new tracker recovered four of five probes with 43 flags. Original selective recovery matched four with 32 flags. These sparse labels do not measure overall precision. No Mac GPU speedup has been established.
 
-# Local analysis and optional rented GPU review
+## Local analysis and optional rented GPU review
 
 Use the browser on a laptop first. Download optional ONNX weights through the links on web/models.html. Use Chrome with GPU acceleration enabled. Check the reported backend. A browser may fall back to CPU. Choose a model, apply it, scan, review and export. The JSON contains sensitive scene metadata. It stays outside the encrypted store until imported.
 
@@ -338,3 +340,20 @@ For optional scheduling, configure a local job with a Keychain entry named Scene
 ```cron
 15 3 * * 0 cd /absolute/path/to/scene-log && SCENE_KEY="$(/usr/bin/security find-generic-password -a "$USER" -s SceneLedger -w)" .venv/bin/python temporal/promote.py manifest.json priority.json
 ```
+
+
+## GPU interaction analysis and evidence
+
+The optional offline runner is benchmark/pair_review.py. For multiple videos use benchmark/bulk.py. Both load local model files. The dashboard does not send files to the GPU. Model selection, setup, source revisions and audit commands are in benchmark/GPU.md in the repository.
+
+The default detector is YOLO11n at 640 pixels and four samples per second. RTMPose-t estimates wrists on stronger detections. The sparse ByteTrack implementation links observations. The pipeline scores similarly sized pairs by proximity, reach and wrist separation. It suppresses overlapping proposals and gathers 16 frames around each candidate. Repeated still frames and short loops can fool a video model. A minimum of four visually distinct thumbnails is required. Background movement can pass this test.
+
+Qwen3-VL 4B classifies the central pair in each clip. Possible handshakes receive another question on three crops spanning two, three and four seconds. The player labels proposals with fewer than two supporting views as unclear contact. These correlated votes help order the review queue. They do not establish contact. An initial miss does not trigger this second pass.
+
+The pair-review-v1 report includes the source SHA-256, recording duration, detector and model family, timestamped person tracks and unconfirmed proposals. Open the identical file in the dashboard and import its report under Analysis tools. The local encrypted ledger also accepts these reports. Model inference and manual decisions remain separate.
+
+The optional holding classifier combines DINOv2 features from the person and object, a detail crop and geometry. An object track must show one holder, shared proximity and a different holder on multiple samples to generate a possible transfer. Classification of a single still image cannot establish a transfer.
+
+On 20 staged UT-Interaction recordings, the GPU workflow matched 28 annotated handshakes with 31 flags using one-to-one time and region matching. Reducing the width to 320 pixels and compressing the clips left 24 matches. This is a development benchmark. It cannot establish performance across unseen cameras. On ordinary surveillance footage the judge sometimes confused people seated together with a greeting. Review the source before treating any candidate as fact.
+
+A separately fine-tuned VideoMAE experiment classified 49 of 60 isolated clips from the second UT set correctly. The new holding head reached 92.9% F1 on 4,104 annotated person-object regions. Automated localization loses many of these examples. Neither model was promoted to automatic event confirmation. The dashboard requires manual decisions and Qwen weights remain unchanged.

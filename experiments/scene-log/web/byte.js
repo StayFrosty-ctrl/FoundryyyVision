@@ -1,6 +1,6 @@
 // ByteTrack adapted to sparse video samples. Four independent position/velocity
 // Kalman blocks represent center, aspect ratio and height with diagonal noise.
-function byteTrack(frames){
+function byteTrack(frames, cadence=.5){
  const dims=b=>[(b.x+b.x2)/2,(b.y+b.y2)/2,(b.x2-b.x)/(b.y2-b.y),b.y2-b.y]
  const valid=b=>b.x2>b.x&&b.y2>b.y
  const iou=(a,b)=>{
@@ -52,7 +52,7 @@ function byteTrack(frames){
  }
  let tracks=[],last=-Infinity,next=0
  return frames.map(f=>{
-  if(f.cut||Math.abs(f.t-last-.5)>.18)tracks=[]
+  if(f.cut||Math.abs(f.t-last-cadence)>.18)tracks=[]
   last=f.t
   tracks=tracks.filter(t=>f.t-t.lastStrong<=1.6)
   for(const t of tracks)t.pred=predict(t)

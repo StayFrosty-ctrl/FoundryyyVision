@@ -1,10 +1,18 @@
 # Browser edition
 
-Serve this folder as static files over HTTPS or use `python -m http.server 8780 --bind 127.0.0.1` here and visit http://127.0.0.1:8780. Open Live tags, select a supported video, then choose Scan full video or ask "Tell me what happened". Files and session results are held by the browser. Export before refreshing. Run `node summary-test.cjs` to check the timeline logic.
+Serve this folder as static files over HTTPS or use `python -m http.server 8780 --bind 127.0.0.1` here and visit http://127.0.0.1:8780. Select a supported video, then choose Scan video or ask "Tell me what happened". Files and session results are held by the browser. Export before refreshing. Run `node summary-test.cjs` to check the timeline logic.
 
-The dashboard has a reviewed 79.5 second OpenCV sample. The player includes the first 20 seconds with cached results for fast startup. Actual playback updates detections. Browser results use NanoDet, short path matching and fixed English templates. No identity matching, general chat model, reliable contact recognition or prediction of intent. Fast camera movement invalidates pause estimates. A full scan attempts two samples per second, which can miss brief actions. Long clips can be slow and memory intensive. Keep the tab visible. A stale result from a previous seek is discarded.
+The archive has a reviewed 79.5 second OpenCV sample. The player includes the first 20 seconds with cached results for fast startup. Actual playback updates detections. Browser results use NanoDet, short path matching and fixed English templates. No identity matching, general chat model, reliable contact recognition or prediction of intent. Fast camera movement invalidates pause estimates. A full scan attempts two samples per second, which can miss brief actions. Long clips can be slow and memory intensive. Keep the tab visible. A stale result from a previous seek is discarded.
 
 Sources include [OpenCV vtest.avi](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi), [OpenCV Zoo NanoDet](https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_nanodet) and Microsoft ONNX Runtime Web 1.17.3. License files accompany the model and runtime. Verify bundled artifacts with `sha256sum -c SHA256SUMS`. Review data usage terms before redistribution. No code, external feeds, credentials or assets from God's Eye View are used.
+
+## Playback and GPU reports
+
+Select Handshake in the campus timeline, then Play from before. A focus region marks a paused selection. During playback the outlines follow nearby tracks briefly. Use Tracks off/on for continuous overlays. Object and manual point notes only appear when selected at their timestamp. Arrow keys step one second. Space toggles playback outside controls. Expand gives the recording more room.
+
+The sample includes a real candidate from [GPU review](../benchmark/GPU.md), a human note and sample-only 10 Hz tracks. For another recording, select Open video and then Analysis tools → Import GPU analysis. Check the original file hash and duration. GPU reports provide 4 Hz person tracks. Short gaps interpolate within a track. The importer retains low-agreement contacts for review and never confirms an event automatically.
+
+Run `node studio-test.cjs`, `node summary-test.cjs` and `node byte-test.cjs` to check the simulated player, summaries and tracking.
 
 ## Interaction review
 
