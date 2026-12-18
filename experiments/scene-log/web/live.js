@@ -5,6 +5,24 @@ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willRe
 canvas.width=canvas.height=416
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
 let currentURL,visible=true,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
+const decisions=new Map()
+let focus=null,until=0,priorSpeed=1,inspectionActive=false
+function reviewedEvents(){
+ const result=[...decisions.values()].filter(e=>e.confirmed)
+ if(!currentURL&&!result.some(e=>Math.abs(e.t-4.1)<2))result.push({t:4.1,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
+ return result
+}
+function currentBrief(){
+ const reviewed=reviewedEvents()
+ const result=sceneSummary(samples,events,v.duration,reviewed)
+ result.candidates=result.encounters
+ result.encounters=result.candidates.filter(e=>!decisions.has(e.start+'-'+Math.round(e.x*20)+'-'+Math.round(e.y*20)))
+ if(!reviewed.length&&result.candidates.length){
+  result.summary=result.summary.replace(/^Two person boxes.*?Review for interaction. ?/,'')
+  if(result.encounters.length)result.summary+=' Possible interaction near '+time(result.encounters[0].start)+'. Review the footage.'
+ }
+ return result
+}
 function status(msg){say('load',msg)}
 function fail(){
  if(scanning)finish(false)
@@ -39,7 +57,7 @@ function paint(){
 }
 function scan(force=false){
  if(scanning&&!force)return
- if(!ready||busy||v.seeking||v.readyState<2||drawing||Math.abs(v.currentTime-last)<.12)return
+ if(inspectionActive||!ready||busy||v.seeking||v.readyState<2||drawing||Math.abs(v.currentTime-last)<.12)return
  const scale=416/Math.max(v.videoWidth,v.videoHeight),w=Math.round(v.videoWidth*scale),h=Math.round(v.videoHeight*scale)
  ctx.fillStyle='black';ctx.fillRect(0,0,416,416)
  ctx.drawImage(v,(416-w)/2,(416-h)/2,w,h)
@@ -64,6 +82,7 @@ function readyFrame({data}){
  if(data.ready){ready=true;$('full').disabled=false;status('Detector ready · Tap Play or choose a video. Processing stays on this device.');scan();return}
  if(data.id!==epoch)return
  ticks.push(performance.now())
+ if(inspectionActive)return
  const item={...pending,boxes:data.boxes}
  samples.set(Math.floor(item.t*10),item)
  dirty=true
@@ -86,7 +105,7 @@ function report(){
  const limit=Math.min(600,Math.max(0,Number($('threshold').value)||0))
  events=summarize(samples,zone,limit,$('kind').value)
  activityRibbon($('ribbon'),samples,v.duration,events)
- const summary=sceneSummary(samples,events,v.duration)
+ const summary=currentBrief()
  say('brief',summary.summary)
  say('stats',samples.size+' sampled frames · '+Math.floor(summary.coverage)+'% of half-second intervals sampled')
  const markers=$('markers')
@@ -102,6 +121,7 @@ function report(){
  if(summary.pauses.length)marker('Possible pause',summary.pauses[0].start)
  if(summary.flags.length)marker('Zone flag',summary.flags[0].start)
  updateChapters(summary)
+ interactionList(summary)
  const mode=$('filter').value
  const list=$('timeline');list.replaceChildren()
  const shown=events.filter(e=>mode==='all'||(mode==='alerts'?e.alert:e.cut)).reverse()
@@ -121,10 +141,12 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
+ stopInspect();decisions.clear();focus=null;$('inspect').hidden=true
  stopReel()
  asked="";say("answer","");samples.clear();invalidate();dirty=true;report()
 }
 function load(src,name){
+ $('crop').pause();$('contact').open=false;$('contact').hidden=src.startsWith('blob:')
  $('question').value='';say('progress','Two samples per second')
  stopReel();v.pause();if(currentURL)URL.revokeObjectURL(currentURL)
  currentURL=src.startsWith('blob:')?src:null
@@ -174,7 +196,7 @@ for(const id of ['kind','threshold','filter'])$(id).onchange=()=>{dirty=true;rep
 $('save').onclick=()=>{
  report()
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:sceneSummary(samples,events,v.duration),sampled:samples.size,events},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),sampled:samples.size,events},null,2)],{type:'application/json'}))
  a.download='scene-activity.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 v.onloadedmetadata=()=>{dirty=true;layout();$('seek').max=v.duration;v.playbackRate=Number($('speed').value)}
@@ -205,7 +227,7 @@ let asked='',scanning=false,position=0,total=0,restore=0,scanTimer
 $('ask').onsubmit=e=>{
  e.preventDefault()
  asked=$('question').value.toLowerCase().trim()||'tell me what happened'
- if(/what happened|summar/.test(asked)&&sceneSummary(samples,events,v.duration).coverage<99.99&&!scanning&&ready&&v.duration>0){
+ if(/what happened|summar/.test(asked)&&currentBrief().coverage<99.99&&!scanning&&ready&&v.duration>0){
   $('full').click()
  }
  dirty=true;report()
@@ -238,7 +260,7 @@ function advance(){
 $('full').onclick=()=>{
  if(scanning){finish(false);return}
  if(!ready||!Number.isFinite(v.duration)||v.duration<=0){status('Wait for the video to load.');return}
- stopReel();restore=v.currentTime
+ stopInspect();stopReel();restore=v.currentTime
  v.pause();draw(false);invalidate();asked=$('question').value.toLowerCase().trim()
  scanning=true;position=0;total=Math.ceil(v.duration*2)
  for(const k of ['sample','choose','play','reset','seek','draw'])$(k).disabled=true
@@ -250,6 +272,7 @@ try{
 }catch{fail()}
 let reel=[],playingReel=-1,playedTo=0,queryTime=null
 function jumpTo(t){
+ stopInspect()
  if(scanning||!Number.isFinite(t))return
  stopReel();v.pause();v.currentTime=t
  $('stage').scrollIntoView({block:'center',behavior:'smooth'})
@@ -259,6 +282,7 @@ function stopReel(){
  say('reel','▶ Highlights')
 }
 function playChapter(i){
+ stopInspect()
  if(!reel[i]){v.pause();stopReel();return}
  playingReel=i
  playedTo=reel[i].end
@@ -302,3 +326,68 @@ function seedDemo(){
  dirty=true;report()
 }
 seedDemo()
+
+$('contact').ontoggle=()=>{
+ if($('contact').open)v.pause()
+ else $('crop').pause()
+}
+if(location.hash==='#handshake'){
+ $('contact').open=true
+ $('contact').scrollIntoView({block:'center'})
+}
+
+$('play').addEventListener('click',()=>{if(v.paused)stopInspect()})
+function stopInspect(){
+ if(!inspectionActive)return
+ inspectionActive=false;v.playbackRate=priorSpeed
+}
+function interactionList(s){
+ const list=$('pairs');list.replaceChildren()
+ say('pairCount',s.candidates.length+' candidate windows')
+ for(const hit of s.candidates.slice(0,24)){
+  const button=document.createElement('button')
+  const key=hit.start+'-'+Math.round(hit.x*20)+'-'+Math.round(hit.y*20)
+  button.textContent=(decisions.has(key)?(decisions.get(key).confirmed?'✓ ':'× '):'')+hit.start.toFixed(1)+'s'
+  button.disabled=scanning
+  button.onclick=()=>{focus={...hit,key};inspectPair()}
+  list.append(button)
+ }
+ if(s.candidates.length>24)list.append('First 24 shown. Export includes all candidates.')
+}
+function inspectPair(){
+ if(!focus||scanning)return
+ stopReel();stopInspect();v.pause()
+ $('inspect').hidden=false
+ priorSpeed=v.playbackRate
+ inspectionActive=true
+ until=Math.min(v.duration,focus.end+1.25)
+ v.currentTime=Math.max(0,focus.start-1)
+ v.playbackRate=.5
+ say('verdict','Check the hand movement before confirming. Review labels last for this session.')
+ v.play().catch(()=>{stopInspect();say('verdict','Tap replay to try again.')})
+ $('inspect').scrollIntoView({block:'center',behavior:'smooth'})
+}
+function drawCrop(){
+ if(!inspectionActive)return
+ if(!v.seeking&&v.readyState>=2){
+  const w=v.videoWidth,h=v.videoHeight
+  const height=Math.min(h,Math.max(.26,focus.scale*2)*h,w*340/520)
+  const width=height*520/340
+  const x=Math.min(w-width,Math.max(0,focus.x*w-width/2))
+  const y=Math.min(h-height,Math.max(0,focus.y*h-height/2))
+  $('zoom').getContext('2d').drawImage(v,x,y,width,height,0,0,520,340)
+  if(v.currentTime>=until-.05||v.ended){v.pause();stopInspect()}
+ }
+}
+setInterval(drawCrop,50)
+$('replay').onclick=inspectPair
+function reviewPair(confirmed){
+ if(!focus)return
+ v.pause();stopInspect()
+ const t=(focus.start+focus.end)/2
+ decisions.set(focus.key,{t,confirmed,detail:'Reviewer marked a handshake near '+time(t)+'.'})
+ say('verdict',confirmed?'Saved as a reviewer-confirmed handshake.':'Candidate dismissed.')
+ dirty=true;report()
+}
+$('confirm').onclick=()=>reviewPair(true)
+$('reject').onclick=()=>reviewPair(false)

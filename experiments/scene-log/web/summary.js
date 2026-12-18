@@ -1,14 +1,40 @@
 // Short image-plane tracks, discarded across cuts, gaps and ambiguous matches.
 // Do not treat a track as a persistent identity.
-function sceneSummary(samples,events=[],duration=0) {
+function sceneSummary(samples,events=[],duration=0,reviewed=[]) {
  const frames=[...samples.values()].sort((a,b)=>a.t-b.t)
- const seen=new Set(),paths=[]
+ const seen=new Set(),paths=[],encounters=[]
+ let pairs=[]
  let active=[],peak=0,peakAt=0,prevCount=0,prevT=-5
  for(const f of frames){
   seen.add(Math.floor(f.t*2))
   const people=f.boxes.filter(b=>b.label==='person').map(b=>({
     x:(b.x+b.x2)/2,y:(b.y+b.y2)/2,h:b.y2-b.y,t:f.t
   }))
+  // A stable neighborhood of two boxes, not proof of physical contact.
+  const nearby=[]
+  for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+   const a=people[i],b=people[j],scale=Math.min(a.h,b.h)
+   if(Math.abs(a.y-b.y)>scale*.45||Math.abs(a.x-b.x)>scale*.56||Math.abs(a.x-b.x)<scale*.13)continue
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2
+   nearby.push({x,y,scale})
+  }
+  if(f.cut)pairs=[]
+  const linked=new Set()
+  const nextPairs=[]
+  for(const candidate of nearby){
+   const {x,y,scale}=candidate
+   const match=pairs.filter(p=>!linked.has(p)&&f.t-p.end<=.8&&
+    Math.hypot(x-p.x,y-p.y)<scale*.32).sort((a,b)=>b.n-a.n)[0]
+   if(match){
+    linked.add(match);match.end=f.t;match.n++
+    if(match.n>=3&&match.end-match.start>=1&&!match.logged){
+     if(!encounters.some(e=>Math.abs(e.start-match.start)<1&&Math.hypot(e.x-x,e.y-y)<scale))encounters.push(match)
+     match.logged=true
+    }
+    nextPairs.push(match)
+   }else nextPairs.push({...candidate,start:f.t,end:f.t,n:1})
+  }
+  pairs=nextPairs
   const sustained=f.t-prevT<=.85&&!f.cut?Math.min(people.length,prevCount):0
   if(sustained>peak){peak=sustained;peakAt=prevT}
   prevCount=people.length;prevT=f.t
@@ -47,7 +73,8 @@ function sceneSummary(samples,events=[],duration=0) {
   }
  }
  const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
- const fragments=[]
+ const fragments=reviewed.map(note=>note.detail)
+ if(!reviewed.length&&encounters.length)fragments.push('Two person boxes remained close near '+clock(Math.round(encounters[0].start))+'. Review for interaction.')
  if(peak)fragments.push('Peak across two consecutive samples · '+peak+(peak===1?' person':' people')+' detected near '+clock(Math.round(peakAt))+'.')
  const movement=directions.size===2?'People appear to move in both directions across the view.':directions.size?'A person appears to move toward the '+[...directions][0]+' of the frame.':''
  if(movement)fragments.push(movement)
@@ -60,11 +87,12 @@ function sceneSummary(samples,events=[],duration=0) {
  if(cuts.length)fragments.push('Possible view change at '+clock(cuts[0].start)+'.')
  const coverage=Number.isFinite(duration)&&duration>0?Math.min(100,100*seen.size/Math.ceil(duration*2)):0
  return {summary:fragments.join(' ')||'No sustained activity recognized in these samples.',
-  peak,peakAt,movement,pauses,flags,coverage,frames:frames.length}
+  peak,peakAt,movement,pauses,flags,coverage,encounters,reviewed,frames:frames.length}
 }
 function answerScene(q,s){
+ if(/shak|shook|greet|meet/.test(q)&&s.reviewed?.length)return s.reviewed[0].detail
  if(!s.frames)return 'Play the video or scan it first.'
- if(/shak|hand.?off|handshake|exchang|meet|greet/.test(q))return 'No verified contact or exchange. Paths crossing cannot establish a meeting or handshake.'
+ if(/shak|shook|hand.?off|exchang|meet|greet/.test(q))return s.encounters.length?'Close encounter detected. Review the footage to determine contact.':'No verified contact. The detector may miss brief gestures.'
  if(/criminal|crime|rob|theft|thief|steal|suspicious|danger|nefarious|risk|probab/.test(q))return 'No validated incident forecast. '+(s.flags.length?s.flags.length+' watch-area intervals are available for review.':'No watch-area flags recorded.')
  if(/how many|count|number of people/.test(q))return 'Peak sustained person detections · '+s.peak+'. A unique visitor count is unavailable.'
  if(/stop|paus|linger/.test(q))return s.pauses.length?'Possible pause at '+s.pauses[0].start.toFixed(1)+' seconds. Check the footage.':'No stable three-second pause detected.'

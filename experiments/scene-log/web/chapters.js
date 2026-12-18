@@ -4,6 +4,8 @@ function chapters(summary,events,duration){
  function add(label,t,note){
   if(Number.isFinite(t))candidates.push({label,t,note,start:Math.max(0,t-1.5),end:Math.min(duration,t+3)})
  }
+ for(const note of summary.reviewed||[])add('Reviewed handshake',note.t,note.detail)
+ if(!summary.reviewed?.length&&summary.encounters?.length)add('Possible interaction',summary.encounters[0].start,'Nearby detections · Check for contact')
  for(const e of summary.flags.slice(0,6))add('Watch area',e.start,e.label+' detected for '+(e.end-e.start).toFixed(1)+'s')
  if(summary.peak)add('Peak activity',summary.peakAt,summary.peak+' person detections in consecutive samples')
  if(summary.pauses.length)add('Possible pause',summary.pauses[0].start,'Little movement in the image for 3s')
@@ -17,6 +19,7 @@ function chapters(summary,events,duration){
  return picked.sort((a,b)=>a.t-b.t)
 }
 function queryFootage(q,s,events,samples,duration){
+ if(/shak|shook|greet|meet|interaction/.test(q))return {answer:answerScene(q,s),t:s.reviewed?.[0]?.t??s.encounters?.[0]?.start}
  const match=q.match(/\b(?:(\d+):([0-5]\d)|(\d+(?:\.\d+)?)\s*(?:seconds?|s)\b)/)
  if(match){
   const t=match[3]?+match[3]:Number(match[1])*60+Number(match[2])

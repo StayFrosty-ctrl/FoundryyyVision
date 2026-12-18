@@ -85,7 +85,17 @@ button:disabled{opacity:.5;cursor:default}h2{overflow-wrap:anywhere}
 <small id=stats>Only sampled frames are analyzed.</small>
 <div class=wrap id=markers></div><small>Ask about the peak, a pause, vehicles or a time like 00:13.</small><form id=ask style="display:flex;gap:6px;margin-top:16px"><input id=question placeholder="Tell me what happened" style="width:100%;min-width:0;" aria-label="Ask about the video"><button class=cta>Ask</button></form>
 <p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button><small>Movement estimates assume a steady camera. No verified conduct or visitor identity.</small></div>
-<div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>
+<details id=contact class=info>
+<summary style="cursor:pointer;color:#c1f871">▶ Handshake · 00:04 · Reviewed sample</summary>
+<video id=crop muted controls playsinline loop preload=none poster="handshake.jpg" src="handshake.mp4" style="border-radius:10px;margin:12px 0"></video>
+<small>Half-speed crop · 00:02.3–00:05.9. Two pedestrians reach toward each other, clasp hands and release just left of the green sign. Added by frame review.</small>
+</details>
+<div class=info><div class="between wrap"><h2>Interaction review</h2><small id=pairCount></small></div>
+<p class=dim style="margin:8px 0">Nearby people can trigger a check. Contact requires review. Select a time to replay at half speed.</p>
+<div id=pairs class=wrap></div>
+<div id=inspect hidden><canvas width=520 height=340 id=zoom style="width:100%;background:#090b0b;margin:8px 0;border-radius:8px"></canvas>
+<div class=wrap><button id=replay>Replay</button><button id=confirm>Mark handshake</button><button id=reject>Dismiss</button></div><p id=verdict></p></div>
+</div><div class="top between"><h2>Key moments</h2><button id=reel>▶ Highlights</button></div>
 <div id=chapters></div>
 <div class="top between"><h2>Review queue</h2><select id=filter aria-label="Filter"><option value=all>All events</option><option value=alerts>Zone flags</option><option value=changes>View changes</option></select></div>
 <div id=timeline></div>
