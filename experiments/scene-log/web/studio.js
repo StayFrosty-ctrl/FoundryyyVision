@@ -16,7 +16,10 @@ studio=(()=>{
  let clearedAt=null,selected=null,tab='All',zoomed=false,marking=false,moments=[],signature='',active='',serial=0
  const stamp=t=>time(t)+'.'+Math.floor((t+.00001)*10)%10
  function gather(s){
-  const rows=[]
+  const rows=[...promptRows]
+  for(const hit of s.evidence||[])if(hit.kind==='transferReview'){
+   rows.push({...hit,id:'transfer'+hit.trackId+'-'+hit.t,title:hit.label+' · check holder change'})
+  }
   for(const [key,n] of decisions)if(n.confirmed)rows.push({...n,id:key,title:names[n.kind]||n.label,marked:true})
   if(!currentURL)for(const e of sample){
    const hit=e.kind==='wrists'?arms.find(a=>a.t===e.t):s.candidates.find(a=>a.kind===e.kind&&Math.abs((a.t??a.start)-e.t)<.4)
@@ -207,7 +210,7 @@ studio=(()=>{
   if(match)select(match)
   else jumpTo(t)
  }
- return {query,render,paint:overlay,clock,place,cancel,inspect,reviewed,reset,loaded,event:e=>highlight(objectAt(e))}
+ return {queryObject:e=>{filter("Objects");select(e)},query,render,paint:overlay,clock,place,cancel,inspect,reviewed,reset,loaded,event:e=>highlight(objectAt(e))}
 })()
 studio.loaded()
 dirty=true;report()

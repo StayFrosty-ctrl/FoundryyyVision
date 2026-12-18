@@ -1,0 +1,4 @@
+-r requirements.txt
+onnxruntime==1.22.1
+cryptography>=46,<51
+tokenizers==0.21.4

@@ -6,7 +6,7 @@ Scene Log is a video review system that turns a recording into moments a person 
 
 The implementation lives in experiments/scene-log on the feature/local-video-notebook branch of StayFrosty-ctrl/FoundryyyVision. The repository also contains a separate sports platform. Its advertised camera streaming, identity, sports calibration, FastAPI and tracking components do not describe the deployed Scene Log player.
 
-Three execution paths share concepts but run separately.
+The browser and batch scanner can now feed a common encrypted ledger by explicit import. The older service still has a separate database.
 
 1. The private hosted site serves static files. Its root page is a read-only sample archive. The live.html page analyzes selected video files inside the browser. It can show object boxes, review movements, create time-and-position marks, answer supported questions and export JSON.
 2. The local Python service indexes multiple recordings, stores evidence in SQLite and sends selected images to a local vision-language model through Ollama. It has its own dashboard and review UI.
@@ -20,7 +20,7 @@ Browser path
 
     Local file or bundled sample
       → HTML video decoder and canvas
-      → NanoDet in a Web Worker via ONNX Runtime Web
+      → NanoDet or YOLO11n in a Web Worker via ONNX Runtime Web
       → Person boxes, other object boxes and lower-score support boxes
       → Time samples, short tracks, movement rules and temporal CNN
       → Review candidates, selected highlights and templated answers
@@ -55,7 +55,9 @@ The player uses the browser's video decoder. Selecting a file creates a local bl
 
 A full scan seeks to half-second intervals starting at 0.25 seconds. It waits for a decoded frame and detector response before moving ahead, then restores the prior playhead. The scan can be stopped. A separate generation counter discards stale responses after seeks or resets. A scan timeout can leave partial coverage. A sample count or coverage percentage measures how much of the planned time grid was sampled, never how many real events were recognized.
 
-The main thread prepares an aspect-preserving 416 × 416 letterboxed image and sends pixels to detect.js. That worker loads the bundled NanoDet model using ONNX Runtime Web 1.17.3, WebAssembly, one thread, with SIMD disabled. It normalizes color channels, decodes multi-scale box distributions, maps coordinates back through the padding and suppresses overlapping proposals. The overlap threshold is 0.5 and the output is capped at 40 boxes per sample.
+The player letterboxes frames to 416 pixels for NanoDet or 640 for YOLO11n. A worker uses ONNX Runtime Web 1.22, tries WebGPU and falls back to SIMD WebAssembly. Multiple CPU threads require browser cross-origin isolation. A compatibility worker retains the older NanoDet runtime. Optional local model files are hash checked. See models.html for exact sources and licensing.
+
+Grounding DINO tiny searches a paused frame for an English phrase such as white paper. Its candidate boxes appear under Objects. This separate search uses CPU and can require gigabytes of RAM. It does not continuously track the prompted object.
 
 The selected classes include person, bicycle, car, motorcycle, bus, truck, dog, backpack, handbag and suitcase. The standard display threshold is 0.45. Dogs use a higher cutoff of 0.72. Person proposals down to 0.22 can support gap recovery. A class score measures a detector match. It does not measure whether an action occurred. Garbage bins and sheets of paper are outside this detector's configured class list.
 
@@ -67,7 +69,9 @@ Files: web/association.js, temporal.js, recovery.js, motion-weights.js, summary.
 
 A sample has a media time t in seconds, a list of boxes, optional support boxes, a cut flag and small-item observations. Each box uses normalized left, top, right and bottom coordinates. The origin is the upper left of the decoded picture. These are image coordinates, without a calibrated ground plane. A small pixel distance can correspond to people at different physical depths.
 
-The custom tracker links person detections using size change, relative displacement and a constant-velocity prediction whose penalty is capped to accommodate turns. Candidate associations are sorted by cost and assigned one-to-one. It can bridge one missing half-second observation. It starts fresh across cuts or substantial timing gaps. IDs are temporary within one scan. The tracker does not establish a person's identity across cameras or visits.
+Sparse ByteTrack is the default. Independent Kalman filters predict center, aspect ratio and height. Hungarian assignment matches high-score boxes first, then lets weaker detections sustain recent tracks. Weak detections cannot start tracks. A displacement check supplements overlap for low frame rates. It is an adaptation of ByteTrack. Tracked displacement provides movement evidence. Pixel differences still help identify cuts.
+
+The optional original tracker links person detections using size change, relative displacement and a constant-velocity prediction whose penalty is capped to accommodate turns. Candidate associations are sorted by cost and assigned one-to-one. It can bridge one missing half-second observation. It starts fresh across cuts or substantial timing gaps. IDs are temporary within one scan. The tracker does not establish a person's identity across cameras or visits.
 
 The motion model is a small temporal convolutional network, or TCN. A centered window spans five regular observations at 2 Hz. It needs about one second of future evidence. At each observation it uses relative horizontal and vertical position in person-height units and the distances to the two nearest comparable people. Neighbor distances are capped. It receives no absolute timestamp, file name, human caption, face identity or raw pixels.
 
@@ -90,6 +94,8 @@ A watch area is a normalized rectangle. The rule checks the bottom center of mat
 6. Pose and physical interaction analysis
 
 Files: temporal/arms.py, gesture.py, pairs.py, pair_benchmark.py, pair_audit.py and benchmark/people.py.
+
+Browser pose inference runs on up to twelve person crops per sample. The review queue includes wrist proximity. An object near one person’s wrists twice, then both, then the other person twice can flag a possible transfer. This geometric check cannot verify holding or exchange. A dedicated hand-object contact model is still needed. Optional trained pose ranking uses 18 temporal features. The trajectory TCN remains available for path events.
 
 RTMPose-t is a frozen, checksum-checked ONNX model. The local script crops around nearby person boxes, estimates 17 COCO body keypoints and projects them back to the original picture. Wrist confidence, arm extension toward the other person, vertical position and wrist separation provide the first level of evidence.
 
@@ -115,7 +121,7 @@ Selecting a moment seeks to its timestamp and highlights an image region when co
 
 The campus handshake at 4.1 seconds is a reviewed annotation. The pair was observed together for approximately 0.4 seconds, with two nearby wrist observations spanning 0.1 seconds. The candidate at 7.9 seconds is a possible interaction. An exchange remains unverified. The two white-item notes are reviewed descriptions. Cached example thumbnails and notes are specific to the sample and are excluded from new uploads and motion-model features.
 
-Browser export includes the clip name, duration, watch settings, summary, findings, movement candidates, arm observations, person samples, reviewer decisions and nearby observation windows. It does not embed the original video. Export before reset, changing files or reloading. There is no general session restore from the exported JSON.
+Browser export includes the video SHA-256, clip name, duration, watch settings, summary, findings, movement candidates, arm observations, person samples, reviewer decisions and nearby observation windows. It does not embed the original video. Export before reset, changing files or reloading. There is no general session restore from the exported JSON.
 
 8. Summaries and questions
 
@@ -127,7 +133,7 @@ Questions are routed by recognizable wording. A request for a summary can start 
 
 The archive has sample-specific reviewed answers. The Python service has a separate historical search path based on structured records, date ranges and synonyms. Neither the browser's question box nor its read-only archive sends an arbitrary conversation to a remote language model.
 
-9. Local indexing service and Qwen
+9. Legacy local indexing service and Qwen
 
 Files: app.py, engine.py, fast.py, learn.py, dashboard.html, index.html and history.js in the scene-log directory.
 
@@ -248,3 +254,87 @@ The studio test simulates player and DOM operations. It does not verify a physic
 6. For a future home-network deployment, add authenticated access, encrypted transport, storage limits, retention rules and tested restoration before exposing the local service beyond loopback.
 
 The practical review question is whether an observer can follow a summary sentence back to the supporting time and picture, see the evidence source, correct an error and verify that a future model performs better on different recordings.
+
+15. Tracker evaluation
+
+On the campus clip, YOLO11n plus the new tracker recovered three of four motion probes versus one with the original association. NanoDet recovered three with either. On 20 cached surveillance clips the new tracker recovered four of five probes with 43 flags. Original selective recovery matched four with 32 flags. These sparse labels do not measure overall precision. No Mac GPU speedup has been established.
+
+Local analysis and optional rented GPU review
+
+Use the browser on a laptop first. Download optional ONNX weights through the links on web/models.html. Use Chrome with GPU acceleration enabled. Check the reported backend. A browser may fall back to CPU. Choose a model, apply it, scan, review and export. The JSON contains sensitive scene metadata. It stays outside the encrypted store until imported.
+
+Local setup
+
+Run from experiments/scene-log on Python 3.11 or 3.12 with Node 20+ and ffmpeg available. The ledger has no network listener. Keep the legacy app.py service bound to loopback. Use an encrypted disk and a private user account. Generate a key once, keep it in Keychain or another password manager and restore that same value in SCENE_KEY for later sessions. A different key creates an independent invisible namespace. Losing the original key loses access.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-ledger.txt
+umask 077
+openssl rand -hex 32
+Save the printed value securely. In macOS zsh, paste when prompted.
+read -s 'SCENE_KEY?Ledger key: '
+export SCENE_KEY
+python ledger.py web/sample.mp4 --ingest ~/Downloads/scene-activity.json --list
+python ledger.py web/sample.mp4 --scan
+```
+
+Use the same file you exported. The sample command assumes an export from the sample. The batch scanner can also run without a browser export. It uses CPU NanoDet for people at 2 Hz, sparse ByteTrack and motion proposals. Use fixed-frame-rate seekable video. Each 30-second interval includes two seconds of context on each side where available. Rerun the same command after interruption to resume. The transaction writes only events centered in the interval and its checkpoint. Track IDs are local to a chunk. Inspect boundary events for duplicates or misses. Variable frame rate, scene cuts and camera motion can produce misleading movement.
+
+The default private directory is ~/.scene-log. Event bodies use AES-256-GCM, random nonces and keyed lookup hashes. Expiration times and row sizes are visible. Records expire after 30 days and are purged on the next ledger startup. Reimport can renew retention. Original videos, exports, weight files, GPU clips, backups and terminal output need separate retention rules. No automatic remote sync occurs.
+
+Visual search
+
+Download tokenizer.json, onnx/vision_model_quantized.onnx and onnx/text_model_quantized.onnx from [Xenova CLIP B/32](https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523) into a single folder named clip. SHA-256 checks run before loading.
+
+```sh
+python ledger.py web/sample.mp4 --scan --clip clip --query 'man in red jacket'
+python ledger.py web/sample.mp4 --clip clip --query 'two people standing together'
+```
+
+The index represents one center crop every two seconds. Cosine similarity ranks possible moments within one recording. Edges and short events may be missed. Search results do not establish who a person is.
+
+Optional GPU job
+
+```sh
+python ledger.py web/sample.mp4 --prepare private-clips
+```
+
+Review every generated MP4 before sharing. Choose only the clips you approve. Images may still reveal faces, addresses and personal activity. Preparing clips runs locally. It neither provisions a machine nor uploads data. Rented compute makes selected content visible to the operator of the remote environment. Keep sensitive clips local. Set a spend cap and shutdown timer if available. Do not expose Jupyter, databases or inference ports. Use SSH key authentication, verify the host fingerprint, use encrypted storage and transfer via SSH. Never send the ledger key.
+
+On a trusted Linux CUDA worker with compatible PyTorch and torchvision installed, stage only judge.py, selected clips and a reviewed local safetensors snapshot of Qwen/Qwen3-VL-4B-Instruct. An RTX 3090 or 4090 with 24 GB is a reasonable first test. Use an isolated environment. The following inference path still needs a real GPU smoke test.
+
+```sh
+pip install 'transformers>=4.57.1,<5' opencv-python-headless
+python judge.py private-clips /models/Qwen3-VL-4B-Instruct > results.jsonl
+```
+
+The worker decodes ordered frames from each silent clip and uses the video input of Qwen3-VL. It runs sequentially, offline, without custom model code. Copy results back securely. Delete temporary footage and results and terminate the instance and disposable storage. Check remaining billable volumes. Locally run
+
+```sh
+python ledger.py web/sample.mp4 --results results.jsonl --list
+```
+
+Only previously prepared clip digests are accepted. Digest matching links results to clips but cannot establish truth or authenticate the remote operator. Suggestions remain unverified.
+
+Review-driven pose ranking
+
+With RTMPose enabled, accept or dismiss wrist candidates and import exports. Each correction becomes a case. Only wrist candidates with the three-bin pose features train this ranker. Manual misses remain available for separate regression testing. Create a private JSON manifest with one row per recording and keep each camera in one split.
+
+```json
+[{"video_sha256":"<training video SHA-256>","camera":"front","split":"train"},
+ {"video_sha256":"<evaluation video SHA-256>","camera":"rear","split":"test"}]
+```
+
+```sh
+python temporal/promote.py manifest.json priority.json
+```
+
+A balanced ridge model ranks wrist candidates using gaps, reach and shoulder geometry. It requires five accepted and five dismissed candidates in training and on each evaluation camera. It replaces priority.json only when F1 improves on every evaluation camera over the current weights or recorded rule. Load the output under Models & tracking. This measures candidate ranking only. Use fresh, independently annotated cameras for final validation, including missed actions that produced no candidates. Repeated selection on a fixed test set biases results.
+
+For optional scheduling, configure a local job with a Keychain entry named SceneLedger under your macOS account. Use absolute paths and a private directory for the manifest and weights. A weekly crontab example follows. No schedule is installed by default.
+
+```cron
+15 3 * * 0 cd /absolute/path/to/scene-log && SCENE_KEY="$(/usr/bin/security find-generic-password -a "$USER" -s SceneLedger -w)" .venv/bin/python temporal/promote.py manifest.json priority.json
+```

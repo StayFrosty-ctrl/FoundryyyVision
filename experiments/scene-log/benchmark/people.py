@@ -20,7 +20,7 @@ def load():
     return ort.InferenceSession(str(MODEL), options, providers=['CPUExecutionProvider'])
 
 
-def people(net, frame):
+def people(net, frame, threshold=.45):
     h, w = frame.shape[:2]
     scale = 416/max(w, h)
     w, h = round(w*scale), round(h*scale)
@@ -32,7 +32,7 @@ def people(net, frame):
     out = net.run(None, {net.get_inputs()[0].name: image.transpose(2, 0, 1)[None]})
     boxes, scores = [], []
     for stride, logits, distances in zip((8, 16, 32), out[:3], out[3:]):
-        for i in np.where(logits[0, :, 0] >= .45)[0]:
+        for i in np.where(logits[0, :, 0] >= threshold)[0]:
             if logits[0, i].argmax() != 0:
                 continue
             p = np.exp(distances[0, i].reshape(4, 8))
@@ -45,7 +45,7 @@ def people(net, frame):
                 boxes.append([a, c, u-a, v-c])
                 scores.append(float(logits[0, i, 0]))
     result = []
-    for i in cv2.dnn.NMSBoxes(boxes, scores, .449, .5):
+    for i in cv2.dnn.NMSBoxes(boxes, scores, threshold-.00001, .5):
         x, y, bw, bh = boxes[i]
         result.append(dict(label='person', score=scores[i], x=x/w, y=y/h,
                            x2=(x+bw)/w, y2=(y+bh)/h))

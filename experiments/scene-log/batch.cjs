@@ -1,0 +1,5 @@
+const frames=JSON.parse(require('node:fs').readFileSync(0,'utf8'))
+const linked=require('./web/byte')(frames)
+const moves=require('./web/evidence')(linked)
+const proposals=require('./web/temporal').detect(linked,require('./temporal/reviewed.json'))
+console.log(JSON.stringify([...moves,...proposals]))

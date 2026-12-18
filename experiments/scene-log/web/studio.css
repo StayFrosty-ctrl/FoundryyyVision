@@ -65,3 +65,4 @@ section,.tools>details{border-radius:17px;background:var(--panel);border:1px sol
 #viewer{align-self:start}
 #objectName{flex:1}#moments{overflow-anchor:none}#momentCount:empty{display:none}#zoom{max-height:52vh;object-fit:contain}
 @media(max-width:620px){#markPanel .wrap{flex-wrap:wrap}.wide #expand span{display:none}.wide #expand svg{transform:rotate(45deg)}.wide #expand:before{content:'×';font-size:18px}.wide #expand svg{display:none}.wide #expand{padding:5px 10px}#tabs{justify-content:space-between}.side{min-height:0}.toolbar>.wrap{flex-wrap:nowrap}.toolbar select{max-width:123px}#selected .wrap{gap:6px}}
+.tools label{display:block;margin-bottom:10px}.tools input[type=file]{width:100%;display:block;margin-top:5px}.tools a{color:var(--accent)}.tools .pad p{margin:8px 0 12px}.tools .pad small{margin-top:9px}

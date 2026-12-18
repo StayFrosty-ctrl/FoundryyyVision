@@ -1,8 +1,10 @@
+if(!self.moduleDetector){
 importScripts('ort.wasm.min.js')
 ort.env.wasm.simd=false
 ort.env.wasm.numThreads=1
 ort.env.wasm.wasmPaths=new URL('.',self.location.href).href
 ort.env.logLevel='error'
+}
 const labels={0:'person',1:'bicycle',2:'car',3:'motorcycle',5:'bus',7:'truck',16:'dog',24:'backpack',26:'handbag',28:'suitcase'}
 const size=416*416
 function overlap(a,b){
@@ -10,14 +12,14 @@ function overlap(a,b){
  const i=Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y,b.y))
  return i/(area(a)+area(b)-i)
 }
-async function infer({pixels,w,h}){
+async function infer({pixels,w,h},modelOverride=model){
  const data=new Float32Array(3*size)
  for(let i=0;i<size;i++){
   data[i]=(pixels[i*4+2]-103.53)/57.375
   data[i+size]=(pixels[i*4+1]-116.28)/57.12
   data[i+2*size]=(pixels[i*4]-123.675)/58.395
  }
- const out=Object.values(await model.run({[model.inputNames[0]]:new ort.Tensor('float32',data,[1,3,416,416])}))
+ const out=Object.values(await modelOverride.run({[modelOverride.inputNames[0]]:new ort.Tensor('float32',data,[1,3,416,416])}))
  const candidates=[]
  const clip=n=>Math.max(0,Math.min(1,n))
  for(const scores of out.filter(s=>s.dims[2]===80)){
@@ -46,7 +48,8 @@ async function infer({pixels,w,h}){
  return results
 }
 let model
-onmessage=async ({data})=>{
+if(self.moduleDetector)self.nanoInfer=infer
+else self.onmessage=async ({data})=>{
  try{
   if(data.init){
    const res=await fetch('nano.onnx')

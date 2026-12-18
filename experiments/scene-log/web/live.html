@@ -29,6 +29,18 @@
 <p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button></div></section></div>
 <section class=brief><div class=between><h2>Video summary</h2><button id=more aria-expanded=false>Read more</button></div><p id=brief>Play the video to build a summary.</p><div id=markers class=wrap></div></section>
 <div class=tools>
+<details id=engines><summary>Models &amp; tracking</summary><div class=pad>
+<label>Person tracking <select id=tracker><option value=byte>ByteTrack · sparse video</option><option value=classic>Original tracker</option></select></label>
+<p>WebGPU when available, with a CPU fallback. Use the bundled NanoDet or choose these exact local weights.</p>
+<label>YOLO11n · 640 px<input id=yoloFile type=file accept=".onnx"></label>
+<label>RTMPose-t · optional<input id=poseFile type=file accept=".onnx"></label>
+<label>Optional pose ranking weights<input id=poseWeights type=file accept=".json"></label>
+<div class=wrap><button id=applyModels>Apply models</button><a href="models.html" target="_blank" rel="noopener">Model setup ↗</a></div>
+<small id=modelNote role=status>Switching clears sampled detections. Export first to keep them.</small></div></details>
+<details><summary>Find an object by name</summary><div class=pad>
+<label>Grounding DINO · 204 MB<input id=dinoFile type=file accept=".onnx"></label>
+<p>Search the paused frame. Large model, best on a laptop. <a href="models.html" target="_blank" rel="noopener">Model setup ↗</a></p>
+<div class=wrap><input id=prompt placeholder="white paper" maxlength=64 aria-label="Object prompt"><button id=findObject>Find in frame</button></div><small id=promptNote role=status></small></div></details>
 <details id=analysis><summary>Scan &amp; detection layers</summary><div class=pad><p id=load role=status>Loading NanoDet… Your video stays in this tab.</p><div class=wrap style="margin-top:12px"><button id=full disabled>Scan full video</button><small id=progress>Two samples per second</small></div><progress style="width:100%;accent-color:var(--green)" hidden id=meter></progress>
 <small id=provenance>Precomputed sample · NanoDet at 2 Hz</small><p class=wrap id=tags></p>
 <small id=rate></small><small id=stats></small><div class="wrap legend"><span style="color:#b6ee74">▮ People</span><span style="color:#71d7fd">▮ Vehicles</span><span class=dim>▂ Sampled</span><span class=warn>▬ Watch area</span><span style="color:#c39dfc">▏ View change</span></div>
@@ -72,4 +84,4 @@
 <div class="info wrap"><button id=save>Export JSON</button><button id=reset>Reset log</button></div><div id=chapters></div></details>
 </div>
 <footer><a href="architecture.html">Architecture review ↗</a> · <a href="./">Open scene explorer ↗</a><div id=pipeline class=dim style="margin-top:16px">NanoDet running in your browser · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
-</footer></main><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="live.js"></script><script src="studio.js"></script></html>
+</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="live.js"></script><script src="studio.js"></script></html>
