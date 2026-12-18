@@ -4,14 +4,24 @@ function* auditHits(report,filter){
  for(const r of report.candidates){
   const {t,x,y,scale}=r
   if(!ok(t,x,y,scale)||typeof r.answer!=='string'||r.answer.length>48)continue
-  const title='Pair · '+r.answer.replaceAll('_',' ')
+  const primary=r.answer.replaceAll('_',' ')
+  const title=r.review_contact?'Conflicting contact · primary '+primary:'Pair · '+primary
   const votes=r.checks||r.secondary
-  const detail=Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view'
+  const status=['agree','disagree','abstain'].includes(r.shadow?.status)?' · Probe '+r.shadow.status:''
+  const detail=(Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view')+status
   if((title+' '+detail).toLowerCase().includes(filter))yield {t,x,y,scale,title,detail}
  }
  for(const e of gestureEvents(report,report.duration)){
   const detail='Pose · P'+String(e.trackId).padStart(2,'0')
   if((e.title+' '+detail).toLowerCase().includes(filter))yield {...e,detail}
+ }
+ if(Array.isArray(report.walking_estimates))for(const r of report.walking_estimates){
+  if(!r||!['walking','little displacement'].includes(r.kind)||!Number.isSafeInteger(r.trackId)||
+     r.trackId<0||!Array.isArray(r.box)||r.box.length!==4||!r.box.every(Number.isFinite))continue
+  const [x,y,x2,y2]=r.box,t=r.t
+  if(!ok(t,x,y,y2-y)||x2<=x||x2>1||y2>1)continue
+  const title='P'+String(r.trackId).padStart(2,'0')+' · '+r.kind
+  if(title.toLowerCase().includes(filter))yield {t,x:(x+x2)/2,y:(y+y2)/2,scale:y2-y,box:{x,y,x2,y2},title,detail:'Motion estimate'}
  }
  if(!Array.isArray(report.detections))return
  for(const row of report.detections){

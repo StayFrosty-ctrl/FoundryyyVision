@@ -1,0 +1,1225 @@
+{
+  "trials": [
+    {
+      "reg": 0.1,
+      "n": 262,
+      "correct": 262,
+      "macro_f1": 1.0,
+      "matrix": [
+        [
+          85,
+          0
+        ],
+        [
+          0,
+          177
+        ]
+      ]
+    },
+    {
+      "reg": 1,
+      "n": 262,
+      "correct": 261,
+      "macro_f1": 0.9957,
+      "matrix": [
+        [
+          85,
+          0
+        ],
+        [
+          1,
+          176
+        ]
+      ]
+    },
+    {
+      "reg": 10,
+      "n": 262,
+      "correct": 259,
+      "macro_f1": 0.9871,
+      "matrix": [
+        [
+          85,
+          0
+        ],
+        [
+          3,
+          174
+        ]
+      ]
+    },
+    {
+      "reg": 100,
+      "n": 262,
+      "correct": 254,
+      "macro_f1": 0.966,
+      "matrix": [
+        [
+          85,
+          0
+        ],
+        [
+          8,
+          169
+        ]
+      ]
+    }
+  ],
+  "reg": 0.1,
+  "cameras": {
+    "lobby": {
+      "counts": {
+        "people": 1915,
+        "matched": 186,
+        "frames": 2896,
+        "adjacent": 105,
+        "eligible": 262
+      },
+      "annotated": {
+        "baseline": {
+          "n": 262,
+          "correct": 260,
+          "macro_f1": 0.9913,
+          "matrix": [
+            [
+              85,
+              0
+            ],
+            [
+              2,
+              175
+            ]
+          ]
+        },
+        "candidate": {
+          "n": 262,
+          "correct": 262,
+          "macro_f1": 1.0,
+          "matrix": [
+            [
+              85,
+              0
+            ],
+            [
+              0,
+              177
+            ]
+          ]
+        }
+      },
+      "baseline": {
+        "n": 5,
+        "correct": 5,
+        "macro_f1": 0.5,
+        "matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      },
+      "candidate": {
+        "n": 5,
+        "correct": 5,
+        "macro_f1": 0.5,
+        "matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      },
+      "clips": [
+        {
+          "file": "Browse1",
+          "counts": {
+            "people": 122,
+            "matched": 36,
+            "frames": 209,
+            "adjacent": 23,
+            "switches": 0,
+            "eligible": 16
+          },
+          "baseline": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "file": "Browse2",
+          "counts": {
+            "people": 80,
+            "matched": 21,
+            "frames": 176,
+            "adjacent": 9,
+            "switches": 0,
+            "eligible": 10
+          },
+          "baseline": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "file": "Browse3",
+          "counts": {
+            "people": 75,
+            "matched": 10,
+            "frames": 183,
+            "adjacent": 5,
+            "switches": 0,
+            "eligible": 10
+          }
+        },
+        {
+          "file": "Browse_WhileWaiting1",
+          "counts": {
+            "people": 69,
+            "matched": 0,
+            "frames": 159,
+            "eligible": 7
+          }
+        },
+        {
+          "file": "Browse_WhileWaiting2",
+          "counts": {
+            "people": 161,
+            "matched": 4,
+            "frames": 380,
+            "eligible": 24
+          }
+        },
+        {
+          "file": "LeftBag",
+          "counts": {
+            "people": 255,
+            "matched": 29,
+            "frames": 288,
+            "adjacent": 14,
+            "switches": 0,
+            "eligible": 36
+          }
+        },
+        {
+          "file": "LeftBox",
+          "counts": {
+            "people": 105,
+            "matched": 3,
+            "frames": 173,
+            "adjacent": 1,
+            "switches": 0,
+            "eligible": 10
+          }
+        },
+        {
+          "file": "Meet_Crowd",
+          "counts": {
+            "people": 155,
+            "matched": 1,
+            "frames": 99,
+            "eligible": 26
+          }
+        },
+        {
+          "file": "Meet_Split_3rdGuy",
+          "counts": {
+            "people": 69,
+            "matched": 0,
+            "frames": 185,
+            "eligible": 6
+          }
+        },
+        {
+          "file": "Meet_WalkSplit",
+          "counts": {
+            "people": 71,
+            "matched": 8,
+            "frames": 125,
+            "adjacent": 4,
+            "switches": 0,
+            "eligible": 8
+          }
+        },
+        {
+          "file": "Meet_WalkTogether1",
+          "counts": {
+            "people": 46,
+            "matched": 7,
+            "frames": 142,
+            "adjacent": 5,
+            "switches": 0,
+            "eligible": 3
+          }
+        },
+        {
+          "file": "Meet_WalkTogether2",
+          "counts": {
+            "people": 87,
+            "matched": 2,
+            "frames": 166,
+            "adjacent": 1,
+            "switches": 0,
+            "eligible": 7
+          }
+        },
+        {
+          "file": "Walk1",
+          "counts": {
+            "people": 53,
+            "matched": 19,
+            "frames": 123,
+            "adjacent": 14,
+            "switches": 0,
+            "eligible": 7
+          },
+          "baseline": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "file": "Walk2",
+          "counts": {
+            "people": 461,
+            "matched": 6,
+            "frames": 212,
+            "adjacent": 1,
+            "switches": 0,
+            "eligible": 77
+          }
+        },
+        {
+          "file": "Walk3",
+          "counts": {
+            "people": 106,
+            "matched": 40,
+            "frames": 276,
+            "adjacent": 28,
+            "switches": 0,
+            "eligible": 15
+          },
+          "baseline": {
+            "n": 2,
+            "correct": 2,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 2,
+            "correct": 2,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "corridor": {
+      "counts": {
+        "people": 4276,
+        "matched": 3699,
+        "frames": 1808,
+        "adjacent": 3551,
+        "eligible": 759,
+        "switches": 19
+      },
+      "annotated": {
+        "baseline": {
+          "n": 759,
+          "correct": 154,
+          "macro_f1": 0.1982,
+          "matrix": [
+            [
+              48,
+              0
+            ],
+            [
+              605,
+              106
+            ]
+          ]
+        },
+        "candidate": {
+          "n": 759,
+          "correct": 228,
+          "macro_f1": 0.2786,
+          "matrix": [
+            [
+              48,
+              0
+            ],
+            [
+              531,
+              180
+            ]
+          ]
+        }
+      },
+      "baseline": {
+        "n": 611,
+        "correct": 111,
+        "macro_f1": 0.1772,
+        "matrix": [
+          [
+            33,
+            2
+          ],
+          [
+            498,
+            78
+          ]
+        ]
+      },
+      "candidate": {
+        "n": 611,
+        "correct": 198,
+        "macro_f1": 0.2888,
+        "matrix": [
+          [
+            31,
+            4
+          ],
+          [
+            409,
+            167
+          ]
+        ]
+      },
+      "clips": [
+        {
+          "file": "EnterExitCrossingPaths1cor",
+          "counts": {
+            "people": 271,
+            "matched": 258,
+            "frames": 77,
+            "adjacent": 250,
+            "switches": 0,
+            "eligible": 47
+          },
+          "baseline": {
+            "n": 40,
+            "correct": 6,
+            "macro_f1": 0.1304,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                34,
+                6
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 40,
+            "correct": 9,
+            "macro_f1": 0.1837,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                31,
+                9
+              ]
+            ]
+          }
+        },
+        {
+          "file": "EnterExitCrossingPaths2cor",
+          "counts": {
+            "people": 144,
+            "matched": 136,
+            "frames": 97,
+            "adjacent": 131,
+            "switches": 0,
+            "eligible": 25
+          },
+          "baseline": {
+            "n": 23,
+            "correct": 10,
+            "macro_f1": 0.303,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                13,
+                10
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 23,
+            "correct": 19,
+            "macro_f1": 0.4524,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                4,
+                19
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneLeaveShop1cor",
+          "counts": {
+            "people": 243,
+            "matched": 212,
+            "frames": 59,
+            "adjacent": 197,
+            "switches": 3,
+            "eligible": 38
+          },
+          "baseline": {
+            "n": 30,
+            "correct": 4,
+            "macro_f1": 0.1176,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                26,
+                4
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 30,
+            "correct": 6,
+            "macro_f1": 0.1667,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                24,
+                6
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneLeaveShopReenter1cor",
+          "counts": {
+            "people": 80,
+            "matched": 77,
+            "frames": 78,
+            "adjacent": 75,
+            "switches": 1,
+            "eligible": 14
+          },
+          "baseline": {
+            "n": 12,
+            "correct": 4,
+            "macro_f1": 0.25,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                4
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 12,
+            "correct": 5,
+            "macro_f1": 0.2941,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                7,
+                5
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneStopEnter2cor",
+          "counts": {
+            "people": 794,
+            "matched": 708,
+            "frames": 545,
+            "adjacent": 687,
+            "switches": 0,
+            "eligible": 140
+          },
+          "baseline": {
+            "n": 117,
+            "correct": 17,
+            "macro_f1": 0.1447,
+            "matrix": [
+              [
+                7,
+                0
+              ],
+              [
+                100,
+                10
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 117,
+            "correct": 22,
+            "macro_f1": 0.1842,
+            "matrix": [
+              [
+                7,
+                0
+              ],
+              [
+                95,
+                15
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneStopNoEnter1cor",
+          "counts": {
+            "people": 322,
+            "matched": 294,
+            "frames": 145,
+            "adjacent": 285,
+            "switches": 0,
+            "eligible": 56
+          },
+          "baseline": {
+            "n": 48,
+            "correct": 3,
+            "macro_f1": 0.0588,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                45,
+                3
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 48,
+            "correct": 11,
+            "macro_f1": 0.1864,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                37,
+                11
+              ]
+            ]
+          }
+        },
+        {
+          "file": "ShopAssistant1cor",
+          "counts": {
+            "people": 370,
+            "matched": 343,
+            "frames": 335,
+            "adjacent": 333,
+            "switches": 0,
+            "eligible": 63
+          },
+          "baseline": {
+            "n": 57,
+            "correct": 19,
+            "macro_f1": 0.25,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                38,
+                19
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 57,
+            "correct": 38,
+            "macro_f1": 0.4,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                19,
+                38
+              ]
+            ]
+          }
+        },
+        {
+          "file": "WalkByShop1cor",
+          "counts": {
+            "people": 2052,
+            "matched": 1671,
+            "frames": 472,
+            "adjacent": 1593,
+            "switches": 15,
+            "eligible": 376
+          },
+          "baseline": {
+            "n": 284,
+            "correct": 48,
+            "macro_f1": 0.1688,
+            "matrix": [
+              [
+                26,
+                2
+              ],
+              [
+                234,
+                22
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 284,
+            "correct": 88,
+            "macro_f1": 0.2959,
+            "matrix": [
+              [
+                24,
+                4
+              ],
+              [
+                192,
+                64
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "front": {
+      "counts": {
+        "people": 1330,
+        "matched": 814,
+        "frames": 1808,
+        "adjacent": 710,
+        "eligible": 213,
+        "switches": 9
+      },
+      "annotated": {
+        "baseline": {
+          "n": 213,
+          "correct": 136,
+          "macro_f1": 0.4017,
+          "matrix": [
+            [
+              1,
+              0
+            ],
+            [
+              77,
+              135
+            ]
+          ]
+        },
+        "candidate": {
+          "n": 213,
+          "correct": 180,
+          "macro_f1": 0.4864,
+          "matrix": [
+            [
+              1,
+              0
+            ],
+            [
+              33,
+              179
+            ]
+          ]
+        }
+      },
+      "baseline": {
+        "n": 101,
+        "correct": 49,
+        "macro_f1": 0.3428,
+        "matrix": [
+          [
+            1,
+            0
+          ],
+          [
+            52,
+            48
+          ]
+        ]
+      },
+      "candidate": {
+        "n": 101,
+        "correct": 88,
+        "macro_f1": 0.5319,
+        "matrix": [
+          [
+            1,
+            0
+          ],
+          [
+            13,
+            87
+          ]
+        ]
+      },
+      "clips": [
+        {
+          "file": "EnterExitCrossingPaths1front",
+          "counts": {
+            "people": 98,
+            "matched": 65,
+            "frames": 77,
+            "adjacent": 58,
+            "switches": 0,
+            "eligible": 15
+          },
+          "baseline": {
+            "n": 11,
+            "correct": 8,
+            "macro_f1": 0.4211,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                8
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 11,
+            "correct": 11,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                11
+              ]
+            ]
+          }
+        },
+        {
+          "file": "EnterExitCrossingPaths2front",
+          "counts": {
+            "people": 188,
+            "matched": 110,
+            "frames": 97,
+            "adjacent": 100,
+            "switches": 2,
+            "eligible": 34
+          },
+          "baseline": {
+            "n": 16,
+            "correct": 5,
+            "macro_f1": 0.2381,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                11,
+                5
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 16,
+            "correct": 12,
+            "macro_f1": 0.4286,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                4,
+                12
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneLeaveShop1front",
+          "counts": {
+            "people": 50,
+            "matched": 27,
+            "frames": 59,
+            "adjacent": 25,
+            "switches": 0,
+            "eligible": 6
+          },
+          "baseline": {
+            "n": 4,
+            "correct": 0,
+            "macro_f1": 0.0,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                4,
+                0
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 4,
+            "correct": 4,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                4
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneLeaveShopReenter1front",
+          "counts": {
+            "people": 80,
+            "matched": 61,
+            "frames": 78,
+            "adjacent": 56,
+            "switches": 0,
+            "eligible": 13
+          },
+          "baseline": {
+            "n": 9,
+            "correct": 4,
+            "macro_f1": 0.3077,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                5,
+                4
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 9,
+            "correct": 8,
+            "macro_f1": 0.4706,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                8
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneStopEnter2front",
+          "counts": {
+            "people": 263,
+            "matched": 159,
+            "frames": 545,
+            "adjacent": 136,
+            "switches": 1,
+            "eligible": 46
+          },
+          "baseline": {
+            "n": 18,
+            "correct": 8,
+            "macro_f1": 0.3077,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                10,
+                8
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 18,
+            "correct": 12,
+            "macro_f1": 0.4,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                6,
+                12
+              ]
+            ]
+          }
+        },
+        {
+          "file": "OneStopNoEnter1front",
+          "counts": {
+            "people": 61,
+            "matched": 28,
+            "frames": 145,
+            "adjacent": 23,
+            "switches": 1,
+            "eligible": 6
+          },
+          "baseline": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 1,
+            "correct": 1,
+            "macro_f1": 0.5,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "file": "ShopAssistant1front",
+          "counts": {
+            "people": 441,
+            "matched": 251,
+            "frames": 335,
+            "adjacent": 214,
+            "switches": 5,
+            "eligible": 71
+          },
+          "baseline": {
+            "n": 28,
+            "correct": 12,
+            "macro_f1": 0.345,
+            "matrix": [
+              [
+                1,
+                0
+              ],
+              [
+                16,
+                11
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 28,
+            "correct": 27,
+            "macro_f1": 0.8239,
+            "matrix": [
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                26
+              ]
+            ]
+          }
+        },
+        {
+          "file": "WalkByShop1front",
+          "counts": {
+            "people": 149,
+            "matched": 113,
+            "frames": 472,
+            "adjacent": 98,
+            "switches": 0,
+            "eligible": 22
+          },
+          "baseline": {
+            "n": 14,
+            "correct": 11,
+            "macro_f1": 0.44,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                11
+              ]
+            ]
+          },
+          "candidate": {
+            "n": 14,
+            "correct": 13,
+            "macro_f1": 0.4815,
+            "matrix": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                13
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

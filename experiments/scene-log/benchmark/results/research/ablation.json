@@ -1,0 +1,321 @@
+{
+  "reference": {
+    "cutoff": 0.13454916215125162,
+    "dev": {
+      "ut": 0.94885,
+      "tv": 0.78275
+    },
+    "original": {
+      "ut": {
+        "n": 60,
+        "correct": 53,
+        "macro_f1": 0.86825,
+        "handshake_tp": 10,
+        "handshake_fp": 1,
+        "handshake_fn": 0,
+        "accepted": 44,
+        "accepted_correct": 44
+      },
+      "tv": {
+        "n": 120,
+        "correct": 88,
+        "macro_f1": 0.72484,
+        "handshake_tp": 14,
+        "handshake_fp": 5,
+        "handshake_fn": 6,
+        "accepted": 85,
+        "accepted_correct": 66
+      }
+    },
+    "degraded": {
+      "ut": {
+        "n": 60,
+        "correct": 46,
+        "macro_f1": 0.71087,
+        "handshake_tp": 10,
+        "handshake_fp": 2,
+        "handshake_fn": 0,
+        "accepted": 41,
+        "accepted_correct": 40
+      },
+      "tv": {
+        "n": 120,
+        "correct": 77,
+        "macro_f1": 0.62166,
+        "handshake_tp": 11,
+        "handshake_fp": 10,
+        "handshake_fn": 9,
+        "accepted": 83,
+        "accepted_correct": 61
+      }
+    },
+    "tighter": {
+      "ut": {
+        "n": 60,
+        "correct": 47,
+        "macro_f1": 0.77973,
+        "handshake_tp": 10,
+        "handshake_fp": 4,
+        "handshake_fn": 0,
+        "accepted": 35,
+        "accepted_correct": 35
+      },
+      "tv": {
+        "n": 120,
+        "correct": 93,
+        "macro_f1": 0.76756,
+        "handshake_tp": 13,
+        "handshake_fp": 3,
+        "handshake_fn": 7,
+        "accepted": 90,
+        "accepted_correct": 80
+      }
+    },
+    "campus": [
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "kiss",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "kiss",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": true
+      }
+    ]
+  },
+  "augmented": {
+    "cutoff": 0.1380847903747332,
+    "dev": {
+      "ut": 0.98329,
+      "tv": 0.80195
+    },
+    "original": {
+      "ut": {
+        "n": 60,
+        "correct": 54,
+        "macro_f1": 0.89942,
+        "handshake_tp": 10,
+        "handshake_fp": 2,
+        "handshake_fn": 0,
+        "accepted": 45,
+        "accepted_correct": 44
+      },
+      "tv": {
+        "n": 120,
+        "correct": 80,
+        "macro_f1": 0.65113,
+        "handshake_tp": 11,
+        "handshake_fp": 2,
+        "handshake_fn": 9,
+        "accepted": 87,
+        "accepted_correct": 65
+      }
+    },
+    "degraded": {
+      "ut": {
+        "n": 60,
+        "correct": 52,
+        "macro_f1": 0.86802,
+        "handshake_tp": 10,
+        "handshake_fp": 2,
+        "handshake_fn": 0,
+        "accepted": 38,
+        "accepted_correct": 38
+      },
+      "tv": {
+        "n": 120,
+        "correct": 78,
+        "macro_f1": 0.63324,
+        "handshake_tp": 11,
+        "handshake_fp": 3,
+        "handshake_fn": 9,
+        "accepted": 91,
+        "accepted_correct": 68
+      }
+    },
+    "tighter": {
+      "ut": {
+        "n": 60,
+        "correct": 55,
+        "macro_f1": 0.9184,
+        "handshake_tp": 10,
+        "handshake_fp": 1,
+        "handshake_fn": 0,
+        "accepted": 44,
+        "accepted_correct": 43
+      },
+      "tv": {
+        "n": 120,
+        "correct": 93,
+        "macro_f1": 0.76636,
+        "handshake_tp": 13,
+        "handshake_fp": 3,
+        "handshake_fn": 7,
+        "accepted": 92,
+        "accepted_correct": 79
+      }
+    },
+    "campus": [
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "push",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "handshake",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "punch",
+        "review": true
+      },
+      {
+        "choice": "point",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "other",
+        "review": false
+      },
+      {
+        "choice": "point",
+        "review": true
+      },
+      {
+        "choice": "other",
+        "review": false
+      }
+    ]
+  },
+  "selected": "augmented"
+}
