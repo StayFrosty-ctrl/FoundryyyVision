@@ -25,3 +25,9 @@ Small objects are screened separately using connected bright regions, geometric 
 ```sh
 ffmpeg -loglevel error -i sample.mp4 -vf fps=2 -pix_fmt rgba -f rawvideo - | node detail-test.cjs
 ```
+
+## Timed event cues
+
+Event cues run during ordinary playback independently of the full Tracks layer. The double-back label uses a recording-local track ID. It has no cross-recording meaning and can change at crossings. The sample shows a brief, dimmed interpolation across an occlusion only when the same ID is observed on both sides. These estimates never enter inference.
+
+The second sample handshake is a frame-reviewed note at 17.2 seconds. Open live.html#second-handshake to inspect it. The original classifier missed this greeting. A new review rule pairs a close pass with a brief nearby reach and screens obvious perspective crossings using relative foot positions. It requires arm evidence to produce a possible contact. It never confirms a handshake by itself. This rule was developed on this sample. Evaluate it on unseen cameras before relying on it.

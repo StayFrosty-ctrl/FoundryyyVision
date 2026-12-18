@@ -8,12 +8,18 @@ studio=(()=>{
   ['sheet',4.1,.737,.504,.083,'White sheet','object',true],
   ['approach',6.25,.514,.38,.23,'Approach to pair','approach'],
   ['turn',7.75,.356,.36,.19,'Double-back','return'],
-  ['wrists',7.9,.526,.36,.16,'Possible greeting','wrists'],
+  ['wrists',7.9,.526,.36,.16,'Hand gesture','wrists'],
   ['second',14.75,.55,.39,.24,'Approach to pair','approach'],
-  ['pass',17.25,.59,.42,.21,'Close pass','separation']
+  ['clasp',17.2,.59,.451,.16,'Second handshake','handshake',true]
  ].map(([thumb,t,x,y,scale,title,kind,marked])=>({thumb,t,x,y,scale,title,kind,marked,id:thumb}))
  for(const e of run)sample.push({...e,thumb:'handshake',title:'Handshake',marked:true,reviewedSample:true})
  const previews=new Map()
+ let cues=[],cuesOn=true,activeCue=null
+ $('cueToggle').onclick=()=>{
+  cuesOn=!cuesOn
+  $('cueToggle').setAttribute('aria-pressed',cuesOn)
+  paint()
+ }
  let currentRow=null,shownRows=[]
  function cover(e){
   if(!currentURL||!previews.size)return
@@ -52,9 +58,9 @@ studio=(()=>{
   if(!result.length&&Math.abs(time-boxTime)<.18)return boxes
   return result
  }
- const stamp=t=>time(t)+'.'+Math.floor((t+.00001)*10)%10
+ const stamp=t=>time(Math.round(t*10)/10)+'.'+Math.round(t*10)%10
  function gather(s){
-  const rows=[...promptRows,...(s.pairReview||[]).map(e=>({...e,hit:e}))]
+  const rows=[...promptRows,...(s.contacts||[]).map(e=>({...e,hit:e})),...(s.pairReview||[]).map(e=>({...e,hit:e}))]
   for(const hit of s.evidence||[])if(hit.kind==='transferReview'){
    rows.push({...hit,hit,id:hit.id||'transfer'+hit.trackId+'-'+hit.t,title:hit.label+' · check holder change'})
   }
@@ -67,6 +73,7 @@ studio=(()=>{
    if(!rows.some(r=>r.kind===e.kind&&Math.abs(r.t-e.t)<.25&&Math.hypot(r.x-e.x,r.y-e.y)<.1))rows.push({...e,hit})
   }
   for(const item of s.timeline){
+   if(item.kind==='separation'&&rows.some(r=>['contact','handshake'].includes(r.kind)&&Math.abs(r.t-item.t)<.6))continue
    if(rows.some(r=>r.kind===item.kind&&Math.abs(r.t-item.t)<.5))continue
    const hit=(['wrists','reach'].includes(item.kind)?arms:s.candidates).find(a=>a.kind===item.kind&&(a.t??a.start)===item.t)
    if(hit)rows.push({...hit,hit,t:item.t,id:reviewKey(hit),title:names[item.kind]})
@@ -91,6 +98,7 @@ studio=(()=>{
   const key=JSON.stringify([tab,selected?.id,scanning,v.duration,shown.map(e=>[e.id,e.t,e.title,e.x,e.y])])
   if(key===signature)return
   signature=key
+  buildCues()
   const list=$('moments'),scroll=list.scrollTop
   currentRow=null;shownRows=[]
   list.replaceChildren();$('pins').replaceChildren()
@@ -132,7 +140,6 @@ studio=(()=>{
   selected=e;active='';$('contextReplay').hidden=!e
   $('selected').hidden=!e
   if(e){
-   e.nearby=gpuTracks&&e.pair?e.pair:tracks().nearby(e)
    say('selection',e.title+' · '+stamp(e.t));say('source',label(e))
    $('selection').style.color=color(e)
    $('closeup').hidden=!Number.isFinite(e.x)
@@ -155,14 +162,70 @@ studio=(()=>{
   if(selected&&Math.abs(v.currentTime-selected.t)<.045)return selected
 
  }
+ function buildCues(){
+  const list=$('cueList')
+  list.replaceChildren()
+  cues=[];activeCue=null
+  for(const e of moments){
+   if(!['handshake','contact','return','reach','wrists','transferReview','approach','separation'].includes(e.kind))continue
+   const strong=e.kind==='handshake'||e.kind==='return'||e.kind==='contact'||e.kind==='transferReview'
+   const button=document.createElement('button')
+   button.textContent=stamp(e.t)+'  '+e.title
+   button.disabled=scanning
+   button.style.setProperty('--tone',color(e))
+   button.onclick=()=>select(e)
+   const cue={e,button,strong,start:e.t-(e.kind==='return'?.35:.48),end:e.t+(e.kind==='return'?1.25:.65)}
+   cues.push(cue)
+   if(strong)list.append(button)
+  }
+  if(!list.children.length)for(const c of cues)list.append(c.button)
+  if(!cues.length)list.textContent='Interaction markers appear as you scan.'
+  cues.sort((a,b)=>Number(b.strong)-Number(a.strong))
+ }
+ function drawCue(){
+  const t=playbackTime
+  const c=cues.find(c=>t>=c.start&&t<=c.end)
+  if(!c)return false
+  const {e}=c,source=tracks()
+  if(c.source!==source){
+   c.source=source
+   c.ids=source===gpuTracks&&e.pair?e.pair:source.nearby(e)
+   // Dense sample detections lose one of the two people behind the sign.
+   // Recover a nearby ID on both sides of the occlusion, only for display.
+   if(source===dense&&e.kind==='handshake'&&c.ids.length===1){
+    for(const dt of [.3,-.3,.5,-.5]){
+     const other=source.nearby({...e,t:e.t+dt}).find(id=>!c.ids.includes(id)&&cuePosition(source,id,e.t))
+     if(other!==undefined){c.ids.push(other);break}
+    }
+   }
+  }
+  const boxes=c.ids.map(id=>source===dense?cuePosition(source,id,t):source.at(t).find(b=>b.trackId===id&&!b.weak)).filter(Boolean)
+  if(!boxes.length)return true
+  const mid=boxes.reduce((sum,b)=>sum+(b.x+b.x2)/2,0)/boxes.length
+  const top=Math.min(...boxes.map(b=>b.y))
+  const caption=document.createElement('span')
+  caption.className='cueCaption'
+  caption.textContent=e.kind==='return'?'P'+String(boxes[0].trackId).padStart(2,'0')+'  ·  Double-back':e.title
+  caption.style.setProperty('--tone',color(e))
+  caption.style.left=100*Math.max(.2,Math.min(.8,mid))+'%'
+  caption.style.top='max(3px, calc('+top*100+'% - 48px))'
+  layer.append(caption)
+  for(const b of boxes){
+   const arrow=document.createElement('span')
+   arrow.className='cuePointer'
+   arrow.style.setProperty('--tone',color(e))
+   arrow.style.left=50*(b.x+b.x2)+'%'
+   arrow.style.top=100*b.y+'%'
+   if(b.estimated)arrow.style.opacity='.72'
+   layer.append(arrow)
+  }
+  return true
+ }
+
  function overlay(){
   if(v.seeking)return
-  if(!v.paused&&selected&&!scanning&&Math.abs(playbackTime-selected.t)<1.2&&selected.nearby?.length){
-   for(const b of tracks().at(playbackTime)){
-    if(!b.weak&&selected.nearby.includes(b.trackId))rect(b,'follow')
-   }
-   return
-  }
+  if(!v.paused&&!scanning&&cuesOn&&drawCue())return
+
   const e=current()
   if(!e||!Number.isFinite(e.x)||!layer.clientWidth)return
   const h=Math.min(.9,Math.max(.06,e.scale||.19)),w=Math.min(.95,h*layer.clientHeight/layer.clientWidth)
@@ -182,7 +245,19 @@ studio=(()=>{
   if(selected&&!inspectionActive&&!v.paused&&(t-selected.t>1.3||t-selected.t< -1.6)){
    highlight(null);dirty=true
   }
-  if(!v.paused&&(visible||selected)&&!scanning)paint()
+  const next=!scanning&&cues.find(c=>t>=c.start&&t<=c.end)
+  const changed=next!==activeCue
+  if(changed){
+   activeCue?.button.classList.toggle('playing',false)
+   activeCue=next
+   activeCue?.button.classList.toggle('playing',true)
+   if(next?.button.parentElement){
+    const list=$('cueList'),item=next.button
+    if(item.offsetLeft<list.scrollLeft||item.offsetLeft+item.offsetWidth>list.scrollLeft+list.clientWidth)
+     list.scrollLeft=Math.max(0,item.offsetLeft-8)
+   }
+  }
+  if(!v.paused&&(visible||selected||next||changed)&&!scanning)paint()
 
   $('seek').style.setProperty('--played',100*v.currentTime/(v.duration||1)+'%')
   const id=current()?.id||''
@@ -308,3 +383,8 @@ studio=(()=>{
 })()
 studio.loaded()
 dirty=true;report()
+if(location.hash==='#second-handshake'){
+ const reveal=()=>studio.query(17.2,'handshake')
+ if(v.readyState>=1)reveal()
+ else v.addEventListener('loadedmetadata',reveal,{once:true})
+}

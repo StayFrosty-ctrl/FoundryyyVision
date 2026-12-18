@@ -14,7 +14,9 @@ function reviewKey(e){return [e.kind||'pair',e.start,Math.round(e.x*20),Math.rou
 function reviewedEvents(){
  const result=[...decisions.values()].filter(e=>e.confirmed)
  if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,x:.53,y:.38,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
- return result
+ if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-17.2)<1))
+  result.push({kind:'handshake',t:17.2,x:.59,y:.45,label:'Second handshake',detail:'Reviewed sample · At 00:17.2, the man in jeans and the man in the striped top briefly clasp hands to the right of the sign.'})
+ return result.sort((a,b)=>a.t-b.t)
 }
 let motionCache=null,arms=typeof sampleArms!=="undefined"?sampleArms:[]
 function motionReport(frames,rules){
@@ -61,12 +63,17 @@ function currentBrief(){
  }
  result.timeline=reviewTimeline(result.candidates.filter(e=>!decisions.has(reviewKey(e))),
   arms.filter(e=>!decisions.has(reviewKey(e))),reviewed,($('motionView').value||'combined')==='combined')
+ result.timeline=result.timeline.filter(item=>!(item.kind==='separation'&&reviewed.some(r=>
+  (!r.kind||r.kind==='handshake')&&Math.abs(item.t-r.t)<.6)))
  if(result.timeline.length){
   result.summary+=' Review '+new Intl.ListFormat('en').format(result.timeline.map(i=>i.detail))+'.'
   if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
  result.pairReview=gpuEvents.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
  result.evidence=[...(result.evidence||[]),...gpuEvents.filter(e=>e.kind==='transferReview'&&!decisions.has(reviewKey(e)))]
+ result.contacts=contactWindows(result.candidates,arms,frames).filter(e=>!decisions.has(reviewKey(e))&&
+  !reviewed.some(r=>(!r.kind||r.kind==='handshake')&&Math.abs(r.t-e.t)<.7&&Math.hypot(r.x-e.x,r.y-e.y)<.12))
+ if(result.contacts.length)result.summary+=' A close pass coincides with a reach at '+result.contacts[0].t.toFixed(1)+'s. Check for contact.'
  const likely=result.pairReview.filter(e=>!e.conflict&&!(e.votes<2))
  if(likely.length)result.summary+=' Possible handshake near '+time(likely[0].t)+'. Review the highlighted pair.'
  if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
@@ -456,6 +463,14 @@ function updateChapters(summary){
  if(/hand.?shak|shook hands/.test(asked)&&summary.pairReview?.length){
   const e=summary.pairReview.find(hit=>!hit.conflict&&!(hit.votes<2))||summary.pairReview[0]
   response={answer:(e.conflict||e.votes<2?'No consistent handshake evidence. Check unclear contact near ':'Possible handshake near ')+time(e.t)+'. Review the pair to verify contact.',t:e.t}
+ }
+ if(/shak|shook hands/.test(asked)){
+  const known=summary.reviewed.filter(e=>!e.kind||e.kind==='handshake')
+  const second=/second|2nd|#2/.test(asked)
+  if(second&&known[1])response={answer:known[1].detail,t:known[1].t}
+  else if(second)response={answer:'A second handshake has not been verified.',t:summary.contacts[0]?.t}
+  else if(known.length>1)response={answer:known.length+' reviewed handshakes at '+known.map(e=>e.t.toFixed(1)+'s').join(' and ')+'. '+known[1].detail,t:known[0].t}
+  else if(!known.length&&!summary.pairReview.length&&summary.contacts.length)response={answer:'Possible contact at '+summary.contacts[0].t.toFixed(1)+'s. A reach coincides with a close pass. Check the clip.',t:summary.contacts[0].t}
  }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
