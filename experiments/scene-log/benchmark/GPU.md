@@ -107,3 +107,42 @@ The other research scripts are exploratory. speed.py, crop_judge.py and encode_p
 | zhimeng/hico_det | 4d65d61c99931737c2b7a9636c7e3501eab69850 |
 
 Qwen3.5 used a separate Transformers 5.5.4 environment with bfloat16 and thinking disabled. No downloaded repository code, pickle weights or model credentials are needed for inference.
+
+## Dense review and evaluation
+
+Use the [evaluation report](../web/evals.html) to compare the action model separately from the detector, tracker and Qwen pipeline. In the live player choose **Hide sample notes** or load `live.html#machine` to omit the curated campus notes. The sample uses cached predictions from a previous GPU run. A new local upload needs a matching JSON report for these GPU features. Review decisions remain in the session until exported. Raw evidence lists unconfirmed labels, including contradictions and weak scores. Some classes may be wrong even on consecutive frames.
+
+For the dense profile, extract end2end.onnx from [RTMPose-m](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip) as m.onnx. Keep RTMPose-t as t.onnx. Use the same Qwen3-VL-4B and YOLO11n as above.
+
+```sh
+python benchmark/pair_review.py video.mp4 analysis.json --dense --deep-review --pose m.onnx --yolo yolo.onnx --qwen qwen --batch-size 4
+```
+
+Dense mode samples up to 10 Hz. It records post-suppression detections for the detector's 80 categories at scores of 0.15 and above. These are frame observations, not unique objects. Up to 16 people per sample enter pose and tracking. Lower-score boxes can support an existing track. An unexpectedly tall box enclosing two predictions is withheld from dense association to avoid learning a merged trajectory. A missing box stays missing. Weak boxes are dashed. Track IDs are temporary within each clip. The pose rule looks for both wrists spreading and returning relative to the shoulders. Low-drift movements get playback cues. No gesture implies intent.
+
+Deep review uses three additional Qwen views even on negative primary labels. Three handshake votes against another primary label trigger contact review. A small wrist gap can surface that disagreement as a possible handshake. The raw primary label remains available. Overlapping alerts with shared tracks can be grouped in the player. Distinct actions can be grouped incorrectly. The benchmark retains ungrouped windows. No all-clear follows from an empty report.
+
+## Reproduce training and validation
+
+The action experiment fine-tunes the last two or three VideoMAE encoder blocks plus a six-class head. It never updates YOLO, RTMPose or Qwen. The research checkpoint is separate from the production pipeline. Do not commit or distribute dataset footage or trained weights.
+
+Start in a fresh private working copy. Use the above environment with torch 2.8.0, torchvision 0.23.0 and a local FFmpeg executable. Place UT-Interaction (`dronefreak/UT-Interaction`, revision `27d384a3d5a37cb4a79d1e6dab47d892d2a6abd6`) in ut/data/set1 and ut/data/set2 with metadata.jsonl. Use `MCG-NJU/videomae-base` revision `dc740ceda42fce44faed2ea03c6d447db72f6af9` in vmae. Check model.safetensors SHA-256 against `bc053ca2840a038b1068269a4eec06ca569689e9a1ed9376a5b2b8a111be5290`. Use the [20 normal clips](MOTION.md) from mteb/ucf-crime revision `8d783bb55269300114f9773a3c068b48a4940e4a`, trimmed to the first 15 seconds with FFmpeg, no audio, libx264 veryfast CRF 17. Store as normal/003.mp4 etc. Use an isolated filesystem supporting hard links.
+
+```sh
+python benchmark/research/robustness.py
+python benchmark/research/diagnostics.py
+python benchmark/research/replay.py
+python benchmark/research/window_transfer.py web/sample.mp4 dense-campus.json windows.json
+python benchmark/supervisor.py comparison.json --campus standard-campus.json dense-campus.json --replay replay.json --transfer windows.json > scores.json
+python benchmark/scorecard.py scores.json > evals.html
+```
+
+Repeat the supervisor command with `--gate` to get a nonzero exit on a hold or a pipeline regression. All supplied input pairs must match. Set 1 chooses one challenger by the sum of original and reduced-resolution macro F1 across five recording-level folds. The reduced-resolution stress test resizes to 80 pixels and back. Final training uses all of set 1 and one seed per model. Set 2 is excluded from that training and selection. It has been examined before, so it is a regression set. The grouped bootstrap describes this small sample only. Promotion requires no class recall losses, no reduced aggregate accuracy or macro F1, no loss of handshake precision, and a positive lower confidence bound on clean improvement. Passing qualifies a model for further independent testing only.
+
+The replay gate covers supported handshake precision and recall, ordinary alert load, frozen frames, lost positive controls and named campus probes. It does not validate every object or find omissions shared by the reviewer and model. For a new camera, collect independently timestamped labels, including empty intervals, before looking at any outputs. Keep ambiguous cases separate. Score per-event matches, ID changes, missed spans and false alerts per camera-hour before releasing changes. Never train on the final test cameras.
+
+### Current run
+
+The scorecard uses [paired scores](results/paired-scores.json) and the [development and test predictions](results/video-mae-trials.json). Run `python benchmark/scorecard.py benchmark/results/paired-scores.json > web/evals.html` to rebuild it. The four development trials used 48/60, 47/60, 48/60 and 48/60 correct on clean clips. Trial 3 won among challengers on the combined development criterion. The new checkpoint was held back. Both heads made incorrect forced choices on the two reviewed campus handshakes. The results are for separate systems. The GPU event scanner does not run the VideoMAE head.
+
+On the same 86 replays, standard per-file processing summed to 131.4s versus 334.9s for dense and deep review, for 616.5s of source. Timings exclude startup and include some GPU contention with training. An interrupted standard batch resumed after rebuilding the frozen control. The corrected frozen input was 61 frames. Both profiles produced zero supported alerts there. The final dense campus clip took another 20.1s on the warm worker. In the ordinary set, both profiles flagged a handshake near 3s in store clip 024. A visual spot check showed people walking near the checkout. The clasp remains unverified. Dense review added 12 arm cues across the ordinary set. Dense mode carries a higher review burden and is optional.

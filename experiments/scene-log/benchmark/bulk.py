@@ -10,12 +10,19 @@ import cv2
 import torch
 from pair_review import analyze, fingerprint
 from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
-from video_scan import DIGEST, DIGESTS, net, scan
+from video_scan import DIGEST, MEDIUM, DIGESTS, net, scan
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--deep-review", action="store_true", help="Cross-check negative windows too")
+    parser.add_argument(
+        "--dense",
+        action="store_true",
+        help="Use medium pose at up to 10 Hz, including tracked support detections",
+    )
+    parser.add_argument(
+        "--deep-review", action="store_true", help="Cross-check negative windows too"
+    )
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--detector", choices=list(DIGESTS), default="YOLO11n")
@@ -41,7 +48,7 @@ def main():
     start = time.monotonic()
     torch.cuda.init()
     detector = net(str(args.yolo), DIGESTS[args.detector])
-    pose = net(str(args.pose), DIGEST)
+    pose = net(str(args.pose), MEDIUM if args.dense else DIGEST)
     if args.holder_head:
         from holder_model import Holder
         from holder_review import holders
@@ -65,7 +72,9 @@ def main():
         if dest.exists():
             print("Duplicate in folder", i, flush=True)
             continue
-        observations = scan(path.resolve(), detector, pose)
+        observations = scan(
+            path.resolve(), detector, pose, hz=10 if args.dense else 4, support_pose=args.dense
+        )
         detected = time.monotonic()
         transfers = []
         if args.holder_head:
@@ -78,11 +87,14 @@ def main():
             raise ValueError("Video changed during scan")
         report = dict(
             schema="pair-review-v1",
+            detections=observations["detections"],
             video_sha256=sha,
             duration=observations["duration"],
             model="Qwen3-VL",
             detector=args.detector,
-            pose="RTMPose-t",
+            pose="RTMPose-m" if args.dense else "RTMPose-t",
+            cadence=observations["cadence"],
+            gestures=observations.get("gestures", []),
             tracks=tracks,
             transfers=transfers,
             candidates=candidates,

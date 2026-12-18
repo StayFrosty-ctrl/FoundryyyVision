@@ -6,6 +6,7 @@ function chapters(summary,events,duration){
  }
  for(const note of summary.reviewed||[])add(note.label||'Reviewed handshake',note.t,note.detail,note.kind||"handshake")
  for(const e of summary.pairReview||[])if(!e.conflict&&!(e.votes<2))add('Possible handshake',e.t,'Check for contact','handshake')
+ for(const e of summary.gestures||[])if(e.salient)add(e.title,e.t,'Pose estimate · review',e.kind)
  for(const e of summary.evidence||[])if(e.kind==='transferReview')add('Possible holder change',e.t,'Compare before and after','transferReview')
  for(const hit of summary.encounters||[])if(hit.kind)add(({return:'Possible double-back',approach:'Approach to pair',separation:'Close pass'})[hit.kind],hit.t??hit.start,'Review movement · Contact unverified',hit.kind)
  const nearby=summary.encounters?.find(e=>!e.kind)

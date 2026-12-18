@@ -1,0 +1,1053 @@
+{
+  "results": {
+    "clean": {
+      "baseline": {
+        "n": 60,
+        "correct": 49,
+        "accuracy": 0.8166666666666667,
+        "macro_f1": 0.7948910738384423,
+        "classes": {
+          "handshake": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9473684210526315
+          },
+          "hug": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "kick": {
+            "tp": 8,
+            "fp": 2,
+            "fn": 2,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8
+          },
+          "point": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "punch": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 8,
+            "precision": 0.6666666666666666,
+            "recall": 0.2,
+            "f1": 0.3076923076923077
+          },
+          "push": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.5555555555555556,
+            "recall": 1.0,
+            "f1": 0.7142857142857143
+          }
+        }
+      },
+      "candidate": {
+        "n": 60,
+        "correct": 49,
+        "accuracy": 0.8166666666666667,
+        "macro_f1": 0.7934229513176881,
+        "classes": {
+          "handshake": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9473684210526315
+          },
+          "hug": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "kick": {
+            "tp": 9,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.75,
+            "recall": 0.9,
+            "f1": 0.8181818181818182
+          },
+          "point": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9473684210526315
+          },
+          "punch": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 8,
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333333333333333
+          },
+          "push": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.5555555555555556,
+            "recall": 1.0,
+            "f1": 0.7142857142857143
+          }
+        }
+      },
+      "changes": [
+        {
+          "sequence": 15,
+          "truth": "point",
+          "baseline": "point",
+          "candidate": "kick",
+          "outcome": "loss"
+        },
+        {
+          "sequence": 17,
+          "truth": "kick",
+          "baseline": "punch",
+          "candidate": "kick",
+          "outcome": "gain"
+        }
+      ],
+      "accuracy_change": 0.0,
+      "recording_bootstrap_95": [
+        -0.05,
+        0.05
+      ]
+    },
+    "small": {
+      "baseline": {
+        "n": 60,
+        "correct": 49,
+        "accuracy": 0.8166666666666667,
+        "macro_f1": 0.7978375425743848,
+        "classes": {
+          "handshake": {
+            "tp": 9,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.9,
+            "recall": 0.9,
+            "f1": 0.9
+          },
+          "hug": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "kick": {
+            "tp": 7,
+            "fp": 2,
+            "fn": 3,
+            "precision": 0.7777777777777778,
+            "recall": 0.7,
+            "f1": 0.7368421052631579
+          },
+          "point": {
+            "tp": 10,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.9090909090909091,
+            "recall": 1.0,
+            "f1": 0.9523809523809523
+          },
+          "punch": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 7,
+            "precision": 0.75,
+            "recall": 0.3,
+            "f1": 0.42857142857142855
+          },
+          "push": {
+            "tp": 10,
+            "fp": 6,
+            "fn": 0,
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693
+          }
+        }
+      },
+      "candidate": {
+        "n": 60,
+        "correct": 48,
+        "accuracy": 0.8,
+        "macro_f1": 0.778392821133293,
+        "classes": {
+          "handshake": {
+            "tp": 9,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.9,
+            "recall": 0.9,
+            "f1": 0.9
+          },
+          "hug": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "kick": {
+            "tp": 8,
+            "fp": 2,
+            "fn": 2,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8
+          },
+          "point": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9473684210526315
+          },
+          "punch": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 8,
+            "precision": 1.0,
+            "recall": 0.2,
+            "f1": 0.3333333333333333
+          },
+          "push": {
+            "tp": 10,
+            "fp": 9,
+            "fn": 0,
+            "precision": 0.5263157894736842,
+            "recall": 1.0,
+            "f1": 0.6896551724137931
+          }
+        }
+      },
+      "changes": [
+        {
+          "sequence": 12,
+          "truth": "kick",
+          "baseline": "point",
+          "candidate": "kick",
+          "outcome": "gain"
+        },
+        {
+          "sequence": 15,
+          "truth": "kick",
+          "baseline": "kick",
+          "candidate": "push",
+          "outcome": "loss"
+        },
+        {
+          "sequence": 15,
+          "truth": "point",
+          "baseline": "point",
+          "candidate": "kick",
+          "outcome": "loss"
+        },
+        {
+          "sequence": 16,
+          "truth": "punch",
+          "baseline": "punch",
+          "candidate": "push",
+          "outcome": "loss"
+        },
+        {
+          "sequence": 17,
+          "truth": "kick",
+          "baseline": "punch",
+          "candidate": "kick",
+          "outcome": "gain"
+        },
+        {
+          "sequence": 19,
+          "truth": "punch",
+          "baseline": "kick",
+          "candidate": "push",
+          "outcome": "still wrong"
+        }
+      ],
+      "accuracy_change": -0.016666666666666607,
+      "recording_bootstrap_95": [
+        -0.1,
+        0.06666666666666667
+      ]
+    }
+  },
+  "decision": "hold",
+  "reasons": [
+    "clean aggregate regression",
+    "clean point recall decreased",
+    "no clear clean gain across recordings",
+    "small aggregate regression",
+    "small point recall decreased",
+    "small punch recall decreased"
+  ],
+  "pipeline": {
+    "standard": {
+      "ut": {
+        "tp": 10,
+        "fn": 0,
+        "fp": 0,
+        "tn": 50,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "hits": [
+          "03_seq11_shake_hands",
+          "06_seq12_shake_hands",
+          "17_seq13_shake_hands",
+          "18_seq14_shake_hands",
+          "25_seq15_shake_hands",
+          "31_seq16_shake_hands",
+          "37_seq17_shake_hands",
+          "47_seq18_shake_hands",
+          "48_seq19_shake_hands",
+          "55_seq20_shake_hands"
+        ],
+        "misses": [],
+        "false_positives": [],
+        "positive_with_any_window": 10,
+        "review_queue": [
+          "03_seq11_shake_hands",
+          "06_seq12_shake_hands",
+          "17_seq13_shake_hands",
+          "18_seq14_shake_hands",
+          "25_seq15_shake_hands",
+          "31_seq16_shake_hands",
+          "37_seq17_shake_hands",
+          "47_seq18_shake_hands",
+          "48_seq19_shake_hands",
+          "55_seq20_shake_hands"
+        ]
+      },
+      "diagnostics": {
+        "control": {
+          "first": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "second": {
+            "window": false,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": false,
+          "extra_alerts": [],
+          "windows": 11,
+          "frames": 80
+        },
+        "faster": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": false,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": false,
+          "extra_alerts": [],
+          "windows": 8,
+          "frames": 54
+        },
+        "frozen": {
+          "alerts": 0,
+          "gestures": 0
+        },
+        "mirror": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": false,
+          "extra_alerts": [
+            7.5
+          ],
+          "windows": 13,
+          "frames": 80
+        },
+        "shift": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": false,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": false,
+          "extra_alerts": [],
+          "windows": 11,
+          "frames": 74
+        },
+        "slower": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": false,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": false,
+          "extra_alerts": [],
+          "windows": 14,
+          "frames": 107
+        }
+      },
+      "normal_seconds": 296.8333333333333,
+      "normal": [
+        {
+          "id": "003",
+          "windows": 0,
+          "empty": 60,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "006",
+          "windows": 0,
+          "empty": 60,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "010",
+          "windows": 0,
+          "empty": 34,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "014",
+          "windows": 0,
+          "empty": 11,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "015",
+          "windows": 1,
+          "empty": 29,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "018",
+          "windows": 0,
+          "empty": 0,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "019",
+          "windows": 0,
+          "empty": 60,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "024",
+          "windows": 8,
+          "empty": 0,
+          "samples": 60,
+          "supported": [
+            3
+          ],
+          "gestures": []
+        },
+        {
+          "id": "025",
+          "windows": 0,
+          "empty": 0,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "027",
+          "windows": 0,
+          "empty": 1,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "033",
+          "windows": 0,
+          "empty": 60,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "034",
+          "windows": 0,
+          "empty": 37,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "041",
+          "windows": 0,
+          "empty": 21,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "042",
+          "windows": 4,
+          "empty": 0,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "048",
+          "windows": 0,
+          "empty": 0,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "050",
+          "windows": 0,
+          "empty": 60,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "051",
+          "windows": 0,
+          "empty": 39,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "056",
+          "windows": 0,
+          "empty": 12,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "059",
+          "windows": 1,
+          "empty": 22,
+          "samples": 60,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "063",
+          "windows": 2,
+          "empty": 0,
+          "samples": 48,
+          "supported": [],
+          "gestures": []
+        }
+      ]
+    },
+    "dense": {
+      "ut": {
+        "tp": 10,
+        "fn": 0,
+        "fp": 0,
+        "tn": 50,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "hits": [
+          "03_seq11_shake_hands",
+          "06_seq12_shake_hands",
+          "17_seq13_shake_hands",
+          "18_seq14_shake_hands",
+          "25_seq15_shake_hands",
+          "31_seq16_shake_hands",
+          "37_seq17_shake_hands",
+          "47_seq18_shake_hands",
+          "48_seq19_shake_hands",
+          "55_seq20_shake_hands"
+        ],
+        "misses": [],
+        "false_positives": [],
+        "positive_with_any_window": 10,
+        "review_queue": [
+          "02_seq11_push",
+          "03_seq11_shake_hands",
+          "05_seq11_hug",
+          "06_seq12_shake_hands",
+          "09_seq12_hug",
+          "10_seq12_punch",
+          "14_seq13_hug",
+          "17_seq13_shake_hands",
+          "18_seq14_shake_hands",
+          "19_seq14_hug",
+          "24_seq15_hug",
+          "25_seq15_shake_hands",
+          "31_seq16_shake_hands",
+          "32_seq16_hug",
+          "36_seq17_hug",
+          "37_seq17_shake_hands",
+          "39_seq17_push",
+          "43_seq18_punch",
+          "44_seq18_hug",
+          "46_seq18_push",
+          "47_seq18_shake_hands",
+          "48_seq19_shake_hands",
+          "49_seq19_hug",
+          "54_seq20_hug",
+          "55_seq20_shake_hands",
+          "56_seq20_push"
+        ]
+      },
+      "diagnostics": {
+        "control": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": true,
+          "extra_alerts": [
+            2.7
+          ],
+          "windows": 22,
+          "frames": 200
+        },
+        "faster": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": true
+          },
+          "repeated_open": false,
+          "extra_alerts": [
+            1.8,
+            3.6
+          ],
+          "windows": 17,
+          "frames": 133
+        },
+        "frozen": {
+          "alerts": 0,
+          "gestures": 0
+        },
+        "mirror": {
+          "first": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": true
+          },
+          "repeated_open": true,
+          "extra_alerts": [
+            2.6,
+            5.6,
+            7.7
+          ],
+          "windows": 23,
+          "frames": 200
+        },
+        "shift": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": false
+          },
+          "repeated_open": true,
+          "extra_alerts": [
+            1.2
+          ],
+          "windows": 24,
+          "frames": 185
+        },
+        "slower": {
+          "first": {
+            "window": true,
+            "primary": true,
+            "supported": true,
+            "review": true
+          },
+          "second": {
+            "window": true,
+            "primary": false,
+            "supported": false,
+            "review": true
+          },
+          "repeated_open": true,
+          "extra_alerts": [
+            3.6,
+            9.8
+          ],
+          "windows": 27,
+          "frames": 267
+        }
+      },
+      "normal_seconds": 296.8333333333333,
+      "normal": [
+        {
+          "id": "003",
+          "windows": 0,
+          "empty": 150,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "006",
+          "windows": 0,
+          "empty": 150,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "010",
+          "windows": 0,
+          "empty": 55,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "014",
+          "windows": 0,
+          "empty": 21,
+          "samples": 150,
+          "supported": [],
+          "gestures": [
+            3.7,
+            7.7,
+            9.1
+          ]
+        },
+        {
+          "id": "015",
+          "windows": 1,
+          "empty": 62,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "018",
+          "windows": 0,
+          "empty": 0,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "019",
+          "windows": 0,
+          "empty": 150,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "024",
+          "windows": 8,
+          "empty": 0,
+          "samples": 150,
+          "supported": [
+            3.1
+          ],
+          "gestures": [
+            1.4,
+            3.2
+          ]
+        },
+        {
+          "id": "025",
+          "windows": 0,
+          "empty": 0,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "027",
+          "windows": 0,
+          "empty": 0,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "033",
+          "windows": 0,
+          "empty": 150,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "034",
+          "windows": 0,
+          "empty": 81,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "041",
+          "windows": 0,
+          "empty": 25,
+          "samples": 150,
+          "supported": [],
+          "gestures": [
+            5.6,
+            6.9,
+            12.6
+          ]
+        },
+        {
+          "id": "042",
+          "windows": 7,
+          "empty": 0,
+          "samples": 150,
+          "supported": [],
+          "gestures": [
+            10.2
+          ]
+        },
+        {
+          "id": "048",
+          "windows": 1,
+          "empty": 0,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "050",
+          "windows": 0,
+          "empty": 150,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "051",
+          "windows": 0,
+          "empty": 80,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "056",
+          "windows": 1,
+          "empty": 24,
+          "samples": 150,
+          "supported": [],
+          "gestures": [
+            4.6
+          ]
+        },
+        {
+          "id": "059",
+          "windows": 0,
+          "empty": 56,
+          "samples": 150,
+          "supported": [],
+          "gestures": []
+        },
+        {
+          "id": "063",
+          "windows": 0,
+          "empty": 0,
+          "samples": 119,
+          "supported": [],
+          "gestures": [
+            0.2,
+            10.3
+          ]
+        }
+      ]
+    }
+  },
+  "campus": [
+    {
+      "first": {
+        "window": true,
+        "primary": true,
+        "supported": true,
+        "review": true
+      },
+      "second": {
+        "window": false,
+        "primary": false,
+        "supported": false,
+        "review": false
+      },
+      "repeated_open": false,
+      "extra_alerts": [],
+      "windows": 13,
+      "frames": 80,
+      "tracking": {
+        "crossing_ids": [
+          [
+            null,
+            null,
+            0
+          ],
+          [
+            null,
+            null,
+            7
+          ]
+        ],
+        "crossing_preserved": false,
+        "paired_frames": 1,
+        "weak_boxes": 0,
+        "paired_consistent": false
+      }
+    },
+    {
+      "first": {
+        "window": true,
+        "primary": true,
+        "supported": true,
+        "review": true
+      },
+      "second": {
+        "window": true,
+        "primary": false,
+        "supported": false,
+        "review": true
+      },
+      "repeated_open": true,
+      "extra_alerts": [
+        2.7
+      ],
+      "windows": 21,
+      "frames": 200,
+      "tracking": {
+        "crossing_ids": [
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            8,
+            8,
+            8
+          ]
+        ],
+        "crossing_preserved": true,
+        "paired_frames": 6,
+        "weak_boxes": 5,
+        "paired_consistent": true
+      }
+    }
+  ],
+  "window_transfer": [
+    {
+      "t": 4,
+      "baseline": "punch",
+      "candidate": "punch"
+    },
+    {
+      "t": 17.3,
+      "baseline": "push",
+      "candidate": "push"
+    }
+  ],
+  "pipeline_regressions": [
+    "review workload increased without additional supported hits",
+    "mirror lost first supported handshake"
+  ]
+}

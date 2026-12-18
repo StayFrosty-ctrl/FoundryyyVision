@@ -4,17 +4,34 @@ const time=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0
 const detailCanvas=document.createElement('canvas'),detailCtx=detailCanvas.getContext('2d',{willReadFrequently:true})
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 canvas.width=canvas.height=416
+let machineOnly=location.hash==='#machine', importedReport=null
+const showEvidence=auditPanel()
+const demoGestures=gestureEvents(sampleMotion,sampleMotion.duration)
+const demoPairs=pairEvents(sampleMotion,sampleReview.video_sha256,sampleReview.duration)
+function evidenceReport(){return importedReport||(!currentURL?sampleMotion:null)}
+$('autoOnly').onclick=()=>{
+ machineOnly=!machineOnly
+ studio?.reset();dirty=true;report();paint()
+}
+$('rawAnalysis').onclick=()=>{
+ const raw=evidenceReport()
+ if(!raw)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(raw)],{type:'application/json'}))
+ a.download='evidence-'+raw.video_sha256.slice(0,12)+'.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
 let boxTime=-1,gpuEvents=[],gpuTracks=null,videoGeneration=0
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
 let studio=null
 let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
 const decisions=new Map()
 let focus=null,until=0,priorSpeed=1,inspectionActive=false
-function reviewKey(e){return [e.kind||'pair',e.start,Math.round(e.x*20),Math.round(e.y*20)].join('-')}
+function reviewKey(e){if(e.kind==='armsOpen')return e.id;return [e.kind||'pair',e.start,Math.round(e.x*20),Math.round(e.y*20)].join('-')}
 function reviewedEvents(){
  const result=[...decisions.values()].filter(e=>e.confirmed)
- if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,x:.53,y:.38,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
- if(!currentURL&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-17.2)<1))
+ if(!currentURL&&!machineOnly&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-4.1)<2))result.push({t:4.1,x:.53,y:.38,detail:'Reviewed sample · Two people shake hands beside the green sign around 00:04.'})
+ if(!currentURL&&!machineOnly&&!result.some(e=>e.kind==='handshake'&&Math.abs(e.t-17.2)<1))
   result.push({kind:'handshake',t:17.2,x:.59,y:.45,label:'Second handshake',detail:'Reviewed sample · At 00:17.2, the man in jeans and the man in the striped top briefly clasp hands to the right of the sign.'})
  return result.sort((a,b)=>a.t-b.t)
 }
@@ -46,7 +63,7 @@ function currentBrief(){
  const reviewed=reviewedEvents()
  const result=sceneSummary(samples,events,v.duration,reviewed)
  result.details=repeatedItems([...samples.values()].sort((a,b)=>a.t-b.t))
- result.objects=currentURL?'':'Reviewed sample · At 00:04 one person holds what looks like rolled white paper. A pedestrian in red and navy carries a flat white sheet.'
+ result.objects=currentURL||machineOnly?'':'Reviewed sample · At 00:04 one person holds what looks like rolled white paper. A pedestrian in red and navy carries a flat white sheet.'
  if(currentURL&&result.details.length){
   const kinds=[...new Set(result.details.map(d=>d.shape))]
   result.objects='Review '+kinds.join(' and ')+' white shapes near people. Material uncertain.'
@@ -69,14 +86,20 @@ function currentBrief(){
   result.summary+=' Review '+new Intl.ListFormat('en').format(result.timeline.map(i=>i.detail))+'.'
   if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
- result.pairReview=gpuEvents.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
+ const reviewedGPU=(!currentURL&&machineOnly&&!importedReport)?demoPairs:gpuEvents
+ result.gestures=(!currentURL&&!importedReport?demoGestures:gpuEvents).filter(e=>e.kind==='armsOpen'&&!decisions.has(reviewKey(e)))
+ const salient=result.gestures.filter(e=>e.salient)
+ if(salient.length)result.summary+=' Review '+salient.slice(0,3).map(e=>e.title.toLowerCase()+' at '+e.t.toFixed(1)+'s').join(', ')+'.'
+ result.pairReview=reviewedGPU.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
  result.evidence=[...(result.evidence||[]),...gpuEvents.filter(e=>e.kind==='transferReview'&&!decisions.has(reviewKey(e)))]
  result.contacts=contactWindows(result.candidates,arms,frames).filter(e=>!decisions.has(reviewKey(e))&&
-  !reviewed.some(r=>(!r.kind||r.kind==='handshake')&&Math.abs(r.t-e.t)<.7&&Math.hypot(r.x-e.x,r.y-e.y)<.12))
+  !reviewed.concat(result.pairReview).some(r=>(!r.kind||r.kind==='handshake')&&Math.abs(r.t-e.t)<.7&&Math.hypot(r.x-e.x,r.y-e.y)<.12))
  if(result.contacts.length)result.summary+=' A close pass coincides with a reach at '+result.contacts[0].t.toFixed(1)+'s. Check for contact.'
  const likely=result.pairReview.filter(e=>!e.conflict&&!(e.votes<2))
  if(likely.length)result.summary+=' Possible handshake near '+time(likely[0].t)+'. Review the highlighted pair.'
- if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
+ const disputed=result.pairReview.find(e=>e.conflict&&e.gap<=.12)
+ if(disputed)result.summary+=' At '+disputed.t.toFixed(1)+'s the primary label conflicts with three handshake votes. Check the pair.'
+ else if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
  const transfer=result.evidence?.find(e=>e.kind==='transferReview')
  if(transfer)result.summary+=' Review a possible change of holder for '+transfer.label+' at '+transfer.t.toFixed(1)+'s. Transfer unverified.'
  return result
@@ -108,7 +131,8 @@ function paint(){
   if($('layerSelect').value==='vehicle'&&!['truck','motorcycle','car','bus'].includes(b.label))continue
   const el=rect(b,'box'),label=document.createElement('span')
   el.style.setProperty('--c',b.label==='person'?'#c1f871':'#79ddff')
-  label.textContent=b.label+' '+Math.round(b.score*100)+'%'
+  if(b.weak)el.style.borderStyle='dashed'
+  label.textContent=(b.label==='person'&&Number.isInteger(b.trackId)?'P'+String(b.trackId).padStart(2,'0'):b.label)+(b.weak?' · weak ':' ')+Math.round(b.score*100)+'%'
   if(b.x>.7)label.style.cssText='right:0;left:auto'
   if(b.y*layer.clientHeight<18)label.style.top='0'
   el.append(label)
@@ -179,6 +203,14 @@ function report(){
  const limit=Math.min(600,Math.max(0,Number($('threshold').value)||0))
  events=summarize(samples,zone,limit,$('kind').value)
  activityRibbon($('ribbon'),samples,v.duration,events)
+ const raw=evidenceReport()
+ showEvidence(raw)
+ $('auditBar').hidden=!raw
+ $('rawAnalysis').hidden=!raw
+ $('autoOnly').hidden=!!currentURL||!!importedReport
+ $('autoOnly').setAttribute('aria-pressed',machineOnly)
+ say('autoOnly',machineOnly?'Show sample notes':'Hide sample notes')
+ say('trackStats',raw?(raw.tracks?.length||0)+' track samples · '+raw.candidates.length+' pair windows · '+(raw.gestures?.length||0)+' gesture candidates':'')
  const summary=currentBrief()
  say('brief',summary.summary)
  studio?.render(summary)
@@ -230,7 +262,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- videoGeneration++;gpuTracks=null;gpuEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
+ videoGeneration++;importedReport=null;gpuTracks=null;gpuEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -307,11 +339,14 @@ $('pairFile').onchange=async event=>{
   const matches=pairEvents(parsed,sha,v.duration)
   const linked=importTracks(parsed,v.duration)
   const changes=transferEvents(parsed,v.duration)
-  gpuTracks=linked.length?playbackTracks([],.25,linked):null
-  gpuEvents=[...matches,...changes].sort((a,b)=>a.t-b.t)
+  const gestures=gestureEvents(parsed,v.duration)
+  const step=reportCadence(parsed)
+  gpuTracks=linked.length?playbackTracks([],step,linked):null
+  importedReport=parsed
+  gpuEvents=[...matches,...changes,...gestures].sort((a,b)=>a.t-b.t)
   paint()
   const unclear=matches.filter(e=>e.conflict||e.votes<2).length
-  say('pairNote',(matches.length-unclear)+' possible handshakes · '+unclear+' unclear contacts · '+changes.length+' changes of holder to review.')
+  say('pairNote',(matches.length-unclear)+' possible handshakes · '+unclear+' unclear contacts · '+changes.length+' changes of holder · '+gestures.length+' gesture candidates.')
   dirty=true;report();if(gpuEvents.length)studio.query(gpuEvents[0].t)
  }catch{say('pairNote','Could not match the GPU report to this video.')}
 }
@@ -468,9 +503,14 @@ function updateChapters(summary){
   const known=summary.reviewed.filter(e=>!e.kind||e.kind==='handshake')
   const second=/second|2nd|#2/.test(asked)
   if(second&&known[1])response={answer:known[1].detail,t:known[1].t}
+  else if(second&&summary.pairReview[1])response={answer:'Check the second candidate at '+summary.pairReview[1].t.toFixed(1)+'s. '+(summary.pairReview[1].conflict?'The model views disagree. ':'')+'Contact is unverified.',t:summary.pairReview[1].t}
   else if(second)response={answer:'A second handshake has not been verified.',t:summary.contacts[0]?.t}
   else if(known.length>1)response={answer:known.length+' reviewed handshakes at '+known.map(e=>e.t.toFixed(1)+'s').join(' and ')+'. '+known[1].detail,t:known[0].t}
   else if(!known.length&&!summary.pairReview.length&&summary.contacts.length)response={answer:'Possible contact at '+summary.contacts[0].t.toFixed(1)+'s. A reach coincides with a close pass. Check the clip.',t:summary.contacts[0].t}
+ }
+ if(/arm spread|arms? open|gesture|what what|spread.*(hands|arms)|arm movement/.test(asked)&&summary.gestures.length){
+  const hits=summary.gestures.filter(e=>e.salient)
+  response={answer:hits.length?'Check '+hits.map(e=>e.title.toLowerCase()+' at '+e.peaks.map(p=>p.toFixed(1)+'s').join(' and ')).join(', ')+'. The motion does not establish intent.':'Only low-priority arm motions were flagged.',t:hits[0]?.t}
  }
  queryTime=response?.t
  $('queryJump').hidden=!Number.isFinite(queryTime)||scanning
@@ -527,9 +567,9 @@ function inspectPair(){
  stopReel();stopInspect();v.pause()
  studio?.inspect(focus)
  $('inspect').hidden=false
- $('confirm').hidden=!!focus.object||['return','sizePeak','transferReview'].includes(focus.kind)
+ $('confirm').hidden=!!focus.object||['return','sizePeak','transferReview','armsOpen'].includes(focus.kind)
  $('motion').hidden=$('reject').hidden=!!focus.object
- $('motion').textContent='Mark '+({transferReview:'object proximity',sizePeak:'size change',wrists:'wrist proximity',reach:'reach',return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
+ $('motion').textContent='Mark '+({armsOpen:'arm spread',transferReview:'object proximity',sizePeak:'size change',wrists:'wrist proximity',reach:'reach',return:'double-back',approach:'approach',separation:'close pass'}[focus.kind]||'proximity')
  priorSpeed=v.playbackRate
  inspectionActive=true
  until=Math.min(v.duration,focus.end+(focus.kind==='approach'?2.5:1.25))
@@ -559,7 +599,7 @@ function reviewPair(confirmed,motion=false){
  const t=focus.t??(focus.start+focus.end)/2
  const kind=motion?(focus.kind==='transferReview'?'objectProximity':focus.kind||'proximity'):'handshake'
  const action=motion?$('motion').textContent.slice(5):'handshake'
- decisions.set(focus.key,{t,confirmed,kind:confirmed?kind:null,baselinePriority:focus.baselinePriority,poseFeatures:focus.poseFeatures,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,scale:focus.scale,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
+ decisions.set(focus.key,{t,confirmed,...(focus.kind==='armsOpen'?{trackId:focus.trackId,start:focus.start,end:focus.end,salient:focus.salient,peaks:focus.peaks}:{}),kind:confirmed?kind:null,baselinePriority:focus.baselinePriority,poseFeatures:focus.poseFeatures,candidate:focus.kind||'nearby',x:focus.x,y:focus.y,scale:focus.scale,tracked:!!motionCache?.tracked,detector:focus.source||'Rule',source:'candidate',label:'Reviewed '+action,detail:confirmed?'Reviewer marked '+action+' near '+time(t)+'.':'Dismissed candidate.'})
  say('verdict',confirmed?'Saved as reviewed · '+action:'Candidate dismissed.')
  studio?.reviewed(focus.key);dirty=true;report()
 }

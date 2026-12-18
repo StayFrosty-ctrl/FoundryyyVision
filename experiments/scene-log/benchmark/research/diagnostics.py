@@ -7,7 +7,7 @@ if __name__ == "__main__":
     folder = Path("diagnostics")
     folder.mkdir()
     for name, effect in {
-        "frozen": "trim=start=4:end=4.1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=6",
+        "frozen": "trim=start=4:end=4.1,setpts=PTS-STARTPTS,loop=loop=60:size=1:start=0,setpts=N/10/TB,fps=10",
         "mirror": "hflip",
         "faster": "setpts=PTS/1.5,fps=15",
         "slower": "setpts=PTS/0.75,fps=15",

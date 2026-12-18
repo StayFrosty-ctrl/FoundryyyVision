@@ -69,15 +69,15 @@ def ingest(store, video, report):
         raise ValueError('Export belongs to a different video')
     with store.db:
         if report.get('schema') == 'pair-review-v1':
-            for field,kind in [('candidates','interactionReview'),('transfers','transferReview')]:
+            for field,kind in [('candidates','interactionReview'),('transfers','transferReview'),('gestures','gestureReview')]:
                 for event in report.get(field,[]):
                     t=float(event['t'])
                     if not 0 <= t <= float(report['duration']):
                         raise ValueError('Invalid event timestamp')
                     store.put(video,'gpu',kind,t,dict(event,verified=False))
             return
-        for field in ['events', 'promptRows', 'reviews', 'armCandidates', 'evidence', 'candidates','pairReview']:
-            source = report['findings'] if field in ('evidence', 'candidates','pairReview') else report
+        for field in ['events', 'promptRows', 'reviews', 'armCandidates', 'evidence', 'candidates','pairReview','gestures']:
+            source = report['findings'] if field in ('evidence', 'candidates','pairReview','gestures') else report
             for row in source.get(field, []):
                 kind = 'correction' if field == 'reviews' else row.get('kind') or field
                 store.put(video, 'browser', kind, float(row.get('t', row.get('start', 0))), row)

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 
-def propose(data, playback=None):
+def propose(data, playback=None, *, cadence=0.25, dense=False, linked=None):
     w, h = data["width"], data["height"]
     frames = []
     for t, people in data["frames"]:
@@ -18,13 +18,15 @@ def propose(data, playback=None):
         ]
         frames.append(
             dict(
-                t=t, boxes=[b for b in boxes if b["pose"]], support=[b for b in boxes if not b["pose"]]
+                t=t,
+                boxes=[b for b in boxes if b["score"] >= 0.45],
+                support=[b for b in boxes if b["score"] < 0.45],
             )
         )
-    code = "console.log(JSON.stringify(require('./web/byte')(JSON.parse(require('fs').readFileSync(0)),.25)))"
+    code = "console.log(JSON.stringify(require('./web/byte')(JSON.parse(require('fs').readFileSync(0)),Number(process.argv[1]))))"
     tracks = json.loads(
         subprocess.run(
-            ["node", "-e", code],
+            ["node", "-e", code, str(cadence)],
             input=json.dumps(frames),
             text=True,
             capture_output=True,
@@ -32,6 +34,8 @@ def propose(data, playback=None):
             cwd=Path(__file__).resolve().parents[1],
         ).stdout
     )
+    if linked is not None:
+        linked.extend(tracks)
     if playback is not None:
         for frame in tracks:
             playback.append(
@@ -40,10 +44,13 @@ def propose(data, playback=None):
                     [
                         [
                             b["trackId"],
-                            *[round(min(1, max(0, b[k])), 5) for k in ("x", "y", "x2", "y2", "score")],
+                            *[
+                                round(min(1, max(0, b[k])), 5)
+                                for k in ("x", "y", "x2", "y2", "score")
+                            ],
                         ]
                         for b in frame["boxes"]
-                        if not b["weak"]
+                        if dense or not b["weak"]
                     ],
                 ]
             )
@@ -87,6 +94,8 @@ def propose(data, playback=None):
                     score=float(score),
                 )
             )
+    if dense:
+        return rows
     chosen = []
     for r in sorted(rows, key=lambda row: -row["score"]):
         if r["score"] < -0.55:

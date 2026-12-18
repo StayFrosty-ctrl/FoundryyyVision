@@ -14,7 +14,7 @@ import torch
 from paired_frames import crops, has_temporal_evidence
 from proposals import propose
 from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
-from video_scan import DIGEST, DIGESTS, net, scan
+from video_scan import DIGEST, MEDIUM, DIGESTS, net, scan
 
 
 def fingerprint(path):
@@ -62,7 +62,16 @@ def classify(processor, model, clips, question=PRIMARY, span=3):
 
 def analyze(path, observations, processor, model, batch_size, deep_review=False):
     playback = []
-    candidates = propose(observations, playback)
+    if observations.get("dense"):
+        from gestures import dense_review
+
+        candidates, playback, observations["gestures"] = dense_review(observations)
+    else:
+        candidates = propose(observations, playback)
+    if len(observations["frames"]) < 2:
+        for event in candidates:
+            event.update(answer="insufficient_motion", verified=False)
+        return candidates, playback
     cap = cv2.VideoCapture(str(path.resolve()))
     try:
         for start in range(0, len(candidates), batch_size):
@@ -99,7 +108,9 @@ def analyze(path, observations, processor, model, batch_size, deep_review=False)
                     views = crops(cap, negatives, seconds, zoom)
                     votes = classify(processor, model, views, CROSS_CHECK, seconds)
                     for event, view, vote in zip(negatives, views, votes, strict=True):
-                        event["secondary"].append(vote.upper() if has_temporal_evidence(view) else "?")
+                        event["secondary"].append(
+                            vote.upper() if has_temporal_evidence(view) else "?"
+                        )
                 for event in negatives:
                     if event["secondary"] == ["A"] * 3:
                         event["review_contact"] = True
@@ -110,7 +121,14 @@ def analyze(path, observations, processor, model, batch_size, deep_review=False)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--deep-review", action="store_true", help="Cross-check negative windows too")
+    parser.add_argument(
+        "--dense",
+        action="store_true",
+        help="Use medium pose at up to 10 Hz, including tracked support detections",
+    )
+    parser.add_argument(
+        "--deep-review", action="store_true", help="Cross-check negative windows too"
+    )
     parser.add_argument("video", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--detector", choices=list(DIGESTS), default="YOLO11n")
@@ -131,8 +149,10 @@ def main():
     started = time.monotonic()
     digest = fingerprint(args.video)
     detector = net(str(args.yolo), DIGESTS[args.detector])
-    pose = net(str(args.pose), DIGEST)
-    data = scan(args.video.resolve(), detector, pose)
+    pose = net(str(args.pose), MEDIUM if args.dense else DIGEST)
+    data = scan(
+        args.video.resolve(), detector, pose, hz=10 if args.dense else 4, support_pose=args.dense
+    )
     transfers = []
     if args.holder_head:
         from holder_model import Holder
@@ -158,11 +178,14 @@ def main():
         raise ValueError("Video changed during analysis")
     report = dict(
         schema="pair-review-v1",
+        detections=data["detections"],
         video_sha256=digest,
         duration=data["duration"],
         model="Qwen3-VL",
         detector=args.detector,
-        pose="RTMPose-t",
+        pose="RTMPose-m" if args.dense else "RTMPose-t",
+        cadence=data["cadence"],
+        gestures=data.get("gestures", []),
         scan_seconds=scanned - started,
         elapsed_seconds=time.monotonic() - started,
         candidates=candidates,
@@ -172,7 +195,11 @@ def main():
     with args.output.open("x") as f:
         json.dump(report, f, allow_nan=False)
     print(
-        "Analyzed", len(candidates), "pair windows in", round(report["elapsed_seconds"], 2), "seconds"
+        "Analyzed",
+        len(candidates),
+        "pair windows in",
+        round(report["elapsed_seconds"], 2),
+        "seconds",
     )
 
 

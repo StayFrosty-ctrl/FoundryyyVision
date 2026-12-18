@@ -1,6 +1,6 @@
 // Presentation only. Sample annotations never enter model inputs.
 studio=(()=>{
- const names={return:'Double-back',approach:'Approach to pair',separation:'Close pass',wrists:'Wrist proximity',reach:'Mutual reach',handshake:'Handshake',sizePeak:'Size change',proximity:'Close encounter'}
+ const names={armsOpen:'Arms spread',return:'Double-back',approach:'Approach to pair',separation:'Close pass',wrists:'Wrist proximity',reach:'Mutual reach',handshake:'Handshake',sizePeak:'Size change',proximity:'Close encounter'}
  const run=pairEvents(sampleReview,sampleReview.video_sha256,sampleReview.duration)
  const sample=[
 
@@ -13,6 +13,10 @@ studio=(()=>{
   ['clasp',17.2,.59,.451,.16,'Second handshake','handshake',true]
  ].map(([thumb,t,x,y,scale,title,kind,marked])=>({thumb,t,x,y,scale,title,kind,marked,id:thumb}))
  for(const e of run)sample.push({...e,thumb:'handshake',title:'Handshake',marked:true,reviewedSample:true})
+ for(const note of sample.filter(s=>s.kind==='handshake')){
+  const r=demoPairs.find(p=>Math.abs(p.t-note.t)<.45&&Math.hypot(p.x-note.x,p.y-note.y)<.065)
+  note.pair=r?.pair
+ }
  const previews=new Map()
  let cues=[],cuesOn=true,activeCue=null
  $('cueToggle').onclick=()=>{
@@ -37,9 +41,9 @@ studio=(()=>{
   currentRow=next
  }
  const color=e=>e.kind==='object'?'var(--gold)':e.marked?'var(--mint)':'var(--accent)'
- const label=e=>e.reviewedSample?'Qwen + human review':e.conflict?'Checks disagree · check contact':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
+ const label=e=>e.kind==='raw'?e.detail:e.kind==='armsOpen'&&!e.marked?(e.salient?'Pose · review':'Moving track · check swing'):e.reviewedSample?'Qwen + human review':e.conflict?'Checks disagree · check contact':Number.isInteger(e.votes)?e.votes+' of 3 views suggest a handshake':e.source==='Pair review'?'GPU · review':e.marked?(e.thumb?'Reviewed sample':'Marked'):e.kind==='object'?'Possible object':'For review'
  let clearedAt=null,selected=null,tab='All',zoomed=false,marking=false,moments=[],signature='',active='',serial=0
- const dense=playbackTracks([],.1,sampleTracks.map((row,i)=>({t:i/10,boxes:row.map(([trackId,x,y,x2,y2,score])=>({trackId,x,y,x2,y2,score,label:'person'}))})))
+ const dense=playbackTracks([],reportCadence(sampleMotion),importTracks(sampleMotion,sampleMotion.duration))
  let playbackTime=0,linked=null,previousCache=null
  function tracks(){
   if(gpuTracks)return gpuTracks
@@ -61,11 +65,12 @@ studio=(()=>{
  const stamp=t=>time(Math.round(t*10)/10)+'.'+Math.round(t*10)%10
  function gather(s){
   const rows=[...promptRows,...(s.contacts||[]).map(e=>({...e,hit:e})),...(s.pairReview||[]).map(e=>({...e,hit:e}))]
+  for(const e of s.gestures||[])rows.push({...e,hit:e})
   for(const hit of s.evidence||[])if(hit.kind==='transferReview'){
    rows.push({...hit,hit,id:hit.id||'transfer'+hit.trackId+'-'+hit.t,title:hit.label+' · check holder change'})
   }
   for(const [key,n] of decisions)if(n.confirmed)rows.push({...n,id:key,title:names[n.kind]||n.label,marked:true})
-  if(!currentURL)for(const e of sample){
+  if(!currentURL&&!machineOnly)for(const e of sample){
    const hit=e.reviewedSample?e:e.kind==='wrists'?arms.find(a=>a.t===e.t):s.candidates.find(a=>a.kind===e.kind&&Math.abs((a.t??a.start)-e.t)<.4)
    const key=hit&&reviewKey(hit)
    if(!e.marked&&key&&decisions.has(key))continue
@@ -167,14 +172,16 @@ studio=(()=>{
   list.replaceChildren()
   cues=[];activeCue=null
   for(const e of moments){
-   if(!['handshake','contact','return','reach','wrists','transferReview','approach','separation'].includes(e.kind))continue
-   const strong=e.kind==='handshake'||e.kind==='return'||e.kind==='contact'||e.kind==='transferReview'
+   if(e.kind==='armsOpen'&&!e.salient)continue
+   if(!['armsOpen','handshake','contact','return','reach','wrists','transferReview','approach','separation'].includes(e.kind))continue
+   const strong=e.kind==='armsOpen'||e.kind==='handshake'||e.kind==='return'||e.kind==='contact'||e.kind==='transferReview'
    const button=document.createElement('button')
    button.textContent=stamp(e.t)+'  '+e.title
    button.disabled=scanning
    button.style.setProperty('--tone',color(e))
    button.onclick=()=>select(e)
    const cue={e,button,strong,start:e.t-(e.kind==='return'?.35:.48),end:e.t+(e.kind==='return'?1.25:.65)}
+   if(e.kind==='armsOpen'){cue.start=e.start-.1;cue.end=e.end+.2}
    cues.push(cue)
    if(strong)list.append(button)
   }
@@ -189,17 +196,12 @@ studio=(()=>{
   const {e}=c,source=tracks()
   if(c.source!==source){
    c.source=source
-   c.ids=source===gpuTracks&&e.pair?e.pair:source.nearby(e)
-   // Dense sample detections lose one of the two people behind the sign.
-   // Recover a nearby ID on both sides of the occlusion, only for display.
-   if(source===dense&&e.kind==='handshake'&&c.ids.length===1){
-    for(const dt of [.3,-.3,.5,-.5]){
-     const other=source.nearby({...e,t:e.t+dt}).find(id=>!c.ids.includes(id)&&cuePosition(source,id,e.t))
-     if(other!==undefined){c.ids.push(other);break}
-    }
-   }
+   if((source===dense||source===gpuTracks)&&e.kind==='armsOpen')c.ids=[e.trackId]
+   else if((source===gpuTracks||source===dense)&&e.pair)c.ids=e.pair
+   else c.ids=source.nearby(e)
   }
-  const boxes=c.ids.map(id=>source===dense?cuePosition(source,id,t):source.at(t).find(b=>b.trackId===id&&!b.weak)).filter(Boolean)
+  const frame=source.at(t)
+  const boxes=c.ids.map(id=>frame.find(b=>b.trackId===id)).filter(Boolean)
   if(!boxes.length)return true
   const mid=boxes.reduce((sum,b)=>sum+(b.x+b.x2)/2,0)/boxes.length
   const top=Math.min(...boxes.map(b=>b.y))
@@ -216,7 +218,7 @@ studio=(()=>{
    arrow.style.setProperty('--tone',color(e))
    arrow.style.left=50*(b.x+b.x2)+'%'
    arrow.style.top=100*b.y+'%'
-   if(b.estimated)arrow.style.opacity='.72'
+   if(b.weak){arrow.style.opacity='.62';arrow.title='Low-confidence detection'}
    layer.append(arrow)
   }
   return true
@@ -311,7 +313,7 @@ studio=(()=>{
  $('closeup').onclick=()=>{
   if(!selected||scanning)return
   const e=selected
-  focus={...e,start:e.t-.25,end:e.t+.4,...e.hit,key:e.hit?reviewKey(e.hit):e.id,object:e.kind==='object'||!!e.marked}
+  focus={...e,start:e.t-.25,end:e.t+.4,...e.hit,key:e.hit?reviewKey(e.hit):e.id,object:['raw','object'].includes(e.kind)||!!e.marked}
   inspectPair()
   highlight(e)
  }
@@ -379,7 +381,7 @@ studio=(()=>{
   if(match)select(match)
   else jumpTo(t)
  }
- return {tracked,thumbnail,chapter:(t,kind)=>highlight(closest(t,kind)),queryObject:e=>{filter("Objects");select(e)},query,render,paint:overlay,clock,place,cancel,inspect,reviewed,reset,loaded,event:e=>highlight(objectAt(e))}
+ return {audit:select,tracked,thumbnail,chapter:(t,kind)=>highlight(closest(t,kind)),queryObject:e=>{filter("Objects");select(e)},query,render,paint:overlay,clock,place,cancel,inspect,reviewed,reset,loaded,event:e=>highlight(objectAt(e))}
 })()
 studio.loaded()
 dirty=true;report()

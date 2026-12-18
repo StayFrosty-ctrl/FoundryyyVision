@@ -47,7 +47,13 @@ def holders(path, observations, detector, model):
                 i += 1
             boxes = [
                 dict(
-                    x=x / w, x2=(x + bw) / w, y=y / h, y2=(y + bh) / h, score=s, pose=p, label="person"
+                    x=x / w,
+                    x2=(x + bw) / w,
+                    y=y / h,
+                    y2=(y + bh) / h,
+                    score=s,
+                    pose=p,
+                    label="person",
                 )
                 for x, y, bw, bh, s, p in people
             ]
@@ -59,7 +65,9 @@ def holders(path, observations, detector, model):
                 for (x, u, y, v), cls, s in objects:
                     if cls in CATEGORIES and v - y >= 6 and u - x >= 6:
                         boxes.append(
-                            dict(x=x / w, x2=u / w, y=y / h, y2=v / h, label=CATEGORIES[cls], score=s)
+                            dict(
+                                x=x / w, x2=u / w, y=y / h, y2=v / h, label=CATEGORIES[cls], score=s
+                            )
                         )
             frames.append(
                 dict(
@@ -70,10 +78,10 @@ def holders(path, observations, detector, model):
             )
     finally:
         cap.release()
-    cmd = "console.log(JSON.stringify(require('./web/byte')(JSON.parse(require('fs').readFileSync(0)),.25)))"
+    cmd = "console.log(JSON.stringify(require('./web/byte')(JSON.parse(require('fs').readFileSync(0)),Number(process.argv[1]))))"
     linked = json.loads(
         subprocess.run(
-            ["node", "-e", cmd],
+            ["node", "-e", cmd, str(observations.get("cadence", 0.25))],
             text=True,
             check=True,
             capture_output=True,

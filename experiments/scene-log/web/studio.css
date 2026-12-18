@@ -165,3 +165,15 @@ body{font-size:16px}
 .cuePointer:after{display:block;content:"";height:100%;background:var(--tone);clip-path:polygon(0 0,50% 31%,100% 0,50% 100%)}
 @media(max-width:620px){#cueBar button{font-size:11px;padding:6px}#cueBar{gap:3px}.cueCaption{padding:2px 5px}}
 #cueList{position:relative}
+#auditBar{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+#trackStats{flex:1 1 235px}
+#auditBar button{font-size:13px;padding:8px 10px}
+#autoOnly[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+#auditPanel{margin:14px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#auditPanel p{color:var(--dim);margin-bottom:12px;max-width:78ch}
+#auditFilter{flex:1;min-width:min(210px,100%)}
+#auditRows{margin-top:12px;max-height:340px;overflow:auto}
+#auditRows button{width:100%;display:grid;grid-template-columns:55px 1fr minmax(92px,auto);text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 4px}
+#auditRows button:hover{background:#26302c}
+#auditRows span:first-child{font-variant-numeric:tabular-nums;color:var(--mint)}
+#auditRows span:last-child{font-size:12px;color:var(--dim);text-align:right}

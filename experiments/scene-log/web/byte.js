@@ -58,6 +58,18 @@ function byteTrack(frames, cadence=.5){
   for(const t of tracks)t.pred=predict(t)
   const boxes=[],used=new Set()
   const strong=f.boxes.filter(b=>valid(b)&&(b.score??1)>=.45)
+  // A sudden tall detection can enclose two people at a crossing. Preserve both
+  // motion predictions until the detector separates them instead of learning
+  // the size and velocity of a merged box. The raw detection stays in the log.
+  function merged(b){
+   if(cadence>.15||b.label!=='person')return false
+   const h=b.y2-b.y
+   return tracks.filter(t=>{
+    if(t.label!==b.label||f.t-t.seen>.45)return false
+    const [x,y,,s]=dims(t.pred)
+    return s>0&&h>s*1.22&&x>=b.x-.06*s&&x<=b.x2+.06*s&&y>=b.y&&y<=b.y2
+   }).length>=2
+  }
   function stage(pool,observations,weak){
    if(!pool.length||!observations.length)return
    const gate=weak?.25:.1
@@ -80,7 +92,8 @@ function byteTrack(frames, cadence=.5){
     boxes.push({...b,trackId:t.id,weak})
    })
   }
-  stage(tracks,strong,false)
+  for(const b of strong)if(merged(b))used.add(b)
+  stage(tracks,strong.filter(b=>!used.has(b)),false)
   stage(tracks.filter(t=>t.seen!==f.t&&f.t-t.seen<.7),
    (f.support||[]).filter(b=>valid(b)&&b.score>=.15&&b.score<.45),true)
   for(const b of strong)if(!used.has(b)){
