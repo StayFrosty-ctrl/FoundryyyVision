@@ -9,7 +9,10 @@ function* auditHits(report,filter){
   const votes=r.checks||r.secondary
   const status=['agree','disagree','abstain'].includes(r.shadow?.status)?' · Probe '+r.shadow.status:''
   const temporal=actionEvidence(r)
-  const detail=(Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view')+status+(temporal?' · Temporal '+temporal:'')
+  const probes=r.pair_heads
+  const votesByModel=probes?['pair','alt-pair','joint'].map(key=>actionEvidence({temporal_action:probes[key]})):[]
+  const compare=votesByModel.length&&votesByModel.every(Boolean)?' · Temporal · VideoMAE '+votesByModel[0]+' · V-JEPA 2 '+votesByModel[1]+' · Joint '+votesByModel[2]:''
+  const detail=(Array.isArray(votes)?votes.filter(v=>v==='A').length+'/3 handshake votes':'Primary view')+status+(compare||(temporal?' · Temporal '+temporal:''))
   if((title+' '+detail).toLowerCase().includes(filter))yield {t,x,y,scale,title,detail}
  }
  for(const e of gestureEvents(report,report.duration)){

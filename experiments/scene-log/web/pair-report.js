@@ -12,7 +12,7 @@ function pairEvents(report,hash,duration){
   if(checks!==undefined&&(!Array.isArray(checks)||checks.length!==3||
     !checks.every(v=>['A','B','C','D','?'].includes(v))))throw Error('Invalid cross-check')
   const votes=checks?.filter(v=>v==='A').length
-  return {t,pair,votes,conflict,gap:Number.isFinite(gap)&&gap>=0?gap:1,start:Math.max(0,t-1.5),end:Math.min(t+1.5,duration),x,y,scale,
+  return {t,pair,votes,conflict,primary:answer,gap:Number.isFinite(gap)&&gap>=0?gap:1,start:Math.max(0,t-1.5),end:Math.min(t+1.5,duration),x,y,scale,
    id:'gpu-'+index+'-'+t,kind:'handshake',title:conflict&&gap<=.12?'Possible handshake · check':conflict||votes<2?'Unclear contact':'Possible handshake',source:'Pair review',verified:false}
  })
  // Group overlapping views, but retain all input rows in the evidence file.

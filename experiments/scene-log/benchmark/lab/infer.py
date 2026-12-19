@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import argparse
+import time
 import json
 import numpy as np
 from corpus import digest
@@ -39,19 +40,15 @@ def chunks(video):
         cap.release()
 
 
-def run(video, folder):
+def load_models(folder, capture=None):
     import torch
     from interaction_features import load
-    from grid import windows
-    from encode import embed
     from motion_gate import predict
-    from suppression import peaks
 
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required")
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision("high")
-    sha = digest(video)
     meta = read("dense-result")
     cfg = read("blend-result")["winner"]["config"]
     expected = {
@@ -70,7 +67,21 @@ def run(video, folder):
         name = f"blend-{rank}.safetensors"
         if digest(folder / name) != expected[name]:
             raise ValueError("Wrong checkpoint")
-        heads.append((params, predict(str(folder / name), params, 7)))
+        hook = capture(rank) if capture else None
+        heads.append((params, predict(str(folder / name), params, 7, hook)))
+    return meta["labels"], cfg, encoders, heads
+
+
+def run(video, folder, *, loaded=None):
+    import torch
+    from grid import windows
+    from encode import embed
+    from suppression import peaks
+
+    labels, cfg, encoders, heads = loaded or load_models(folder)
+    started = time.perf_counter()
+    sha = digest(video)
+    torch.cuda.reset_peak_memory_stats()
     times = []
     scores = []
     with torch.inference_mode():
@@ -102,8 +113,11 @@ def run(video, folder):
         raise ValueError("No video windows")
     if digest(video) != sha:
         raise ValueError("File changed")
+    probabilities = np.concatenate(scores)
+    if not np.isfinite(probabilities).all():
+        raise ValueError("Invalid model output")
     found = peaks(
-        np.concatenate(scores),
+        probabilities,
         np.ones(len(times)),
         np.array(times),
         cfg["cut"],
@@ -115,8 +129,14 @@ def run(video, folder):
         video_sha256=sha,
         duration=duration,
         windows=len(times),
+        labels=labels + ["background"],
+        config=cfg,
+        probabilities=probabilities.tolist(),
+        gpu=torch.cuda.get_device_name(),
+        scan_seconds=round(time.perf_counter() - started, 3),
+        peak_allocated_bytes=torch.cuda.max_memory_allocated(),
         alerts=[
-            dict(label=meta["labels"][i], t=t, score=p, verified=False)
+            dict(label=labels[i], t=t, score=p, verified=False)
             for _, i, t, p in sorted(found, key=lambda a: a[2])
         ],
     )

@@ -1,6 +1,6 @@
 # GPU interaction review on a single RTX 4090
 
-This is an offline review workflow. The dashboard runs locally in the browser and can read the resulting JSON. It never submits a video to a rented GPU. The older Ollama service, browser detector and batch GPU job have different capabilities.
+This is an offline review workflow. The dashboard runs locally in the browser and can read the resulting JSON. The optional [private bridge](lab/README.md#private-dashboard-inference) can send a video to a connected GPU on explicit request. The older Ollama service, browser detector and batch GPU job have different capabilities.
 
 ## Run one recording
 
@@ -110,7 +110,7 @@ Qwen3.5 used a separate Transformers 5.5.4 environment with bfloat16 and thinkin
 
 ## Dense review and evaluation
 
-Use the [evaluation report](../web/evals.html) to compare the action model separately from the detector, tracker and Qwen pipeline. In the live player choose **Hide sample notes** or load `live.html#machine` to omit the curated campus notes. The sample uses cached predictions from a previous GPU run. A new local upload needs a matching JSON report for these GPU features. Review decisions remain in the session until exported. Raw evidence lists unconfirmed labels, including contradictions and weak scores. Some classes may be wrong even on consecutive frames.
+Use the [evaluation report](../web/evals.html) to compare the action model separately from the detector, tracker and Qwen pipeline. In the live player choose **Hide sample notes** or load `live.html#machine` to omit the curated campus notes. The sample uses cached predictions from a previous GPU run. A new local upload needs a matching JSON report or a connected private bridge for these GPU features. Review decisions remain in the session until exported. Raw evidence lists unconfirmed labels, including contradictions and weak scores. Some classes may be wrong even on consecutive frames.
 
 For the dense profile, extract end2end.onnx from [RTMPose-m](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip) as m.onnx. Keep RTMPose-t as t.onnx. Use the same Qwen3-VL-4B and YOLO11n as above.
 

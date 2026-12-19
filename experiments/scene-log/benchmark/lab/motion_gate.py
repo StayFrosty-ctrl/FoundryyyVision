@@ -50,12 +50,14 @@ def run(name, rank):
     )
 
 
-def predict(file, cfg, n):
+def predict(file, cfg, n, projection=None):
     state = load_file(file, device="cuda:0")
     mean = state.pop("mean")[0]
     std = state.pop("std")[0]
     net = Pool(cfg["channels"], n, cfg["width"], cfg["attention"]).cuda().eval()
     net.load_state_dict(state)
+    if projection is not None:
+        net.trunk[3].register_forward_hook(lambda module, inputs, output: projection(output))
     return lambda a: torch.cat(
         [net((b[:, : cfg["channels"]] - mean) / std).softmax(-1) for b in a.split(256)]
     )

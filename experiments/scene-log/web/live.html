@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' http://127.0.0.1:8765; worker-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Video review · FoundryyyVision</title>
 <link rel="stylesheet" href="studio.css">
 <header><nav>
@@ -28,6 +28,19 @@
 <div id=moments></div>
 <div id=askBox><form id=ask style="display:flex;gap:6px;margin-top:16px"><input id=question placeholder="Ask about this video…" style="width:100%;min-width:0;" aria-label="Ask about the video"><button class=cta>Ask</button></form>
 <p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button></div></section></div>
+<section class="brief inference">
+<div class=between><h2>Action scan</h2><span id=modelSource>Waiting for video</span></div>
+<p id=modelState role=status></p>
+<input id=scanSeek type=range min=0 max=1 value=0 step=1 aria-label="Inspect action score at half-second intervals" hidden>
+<div class=between><span id=windowScore></span><button id=saveScan hidden>Export scan</button></div>
+<small id=trackHealth></small>
+<details id=pairComparison hidden><summary id=probeCount>Compare pair models</summary>
+<p>Choose a window to inspect the pair. Each row covers several seconds, so multiple windows may show the same event. A dash means the classifier abstained. The last column counts alternate Qwen views favoring a handshake.</p>
+<div id=pairTable></div></details>
+<details><summary>Run on a connected GPU</summary>
+<p>Requires a running private GPU bridge on this device or an SSH tunnel to port 8765. Sending transfers the entire video to that worker for analysis. Use a constant frame rate, up to 512 MB. The worker deletes its temporary copy after processing.</p>
+<div class=wrap><input id=gpuKey type=password autocomplete=off aria-label="Temporary GPU key" placeholder="Temporary GPU key"><button id=gpuSubmit>Send video for GPU scan</button></div>
+<p id=gpuState role=status></p></details></section>
 <section class=brief><div class=between><h2>Video summary</h2><button id=more aria-expanded=false>Read more</button></div><p id=brief>Play the video to build a summary.</p><div id=markers class=wrap></div><div id=auditBar class=wrap><button id=autoOnly aria-pressed=false>Hide sample notes</button><a href="lab.html">Model lab</a><a href="scenes.html" target="_blank" rel="noopener">Evaluation report ↗</a><span id=trackStats class=dim></span><button id=rawAnalysis>Export evidence</button></div></section>
 <details id=signalPanel hidden><summary>Scene changes <span id=signalCount></span></summary>
 <div class=pad><p>These moments come from short tracks. Select a time to check the surrounding footage. Camera motion and track changes can be misleading.</p><div id=signalRows></div></div></details>
@@ -49,7 +62,7 @@
 <label>Grounding DINO · 204 MB<input id=dinoFile type=file accept=".onnx"></label>
 <p>Search the paused frame. Large model, best on a laptop. <a href="models.html" target="_blank" rel="noopener">Model setup ↗</a></p>
 <div class=wrap><input id=prompt placeholder="white paper" maxlength=64 aria-label="Object prompt"><button id=findObject>Find in frame</button></div><small id=promptNote role=status></small></div></details>
-<details id=analysis><summary>Scan &amp; detection layers</summary><div class=pad><p id=load role=status>Loading NanoDet… Your video stays in this tab.</p><div class=wrap style="margin-top:12px"><button id=full disabled>Scan full video</button><small id=progress>Two samples per second</small></div><progress style="width:100%;accent-color:var(--green)" hidden id=meter></progress>
+<details id=analysis><summary>Scan &amp; detection layers</summary><div class=pad><p id=load role=status>Loading NanoDet… Local unless you explicitly send a GPU scan.</p><div class=wrap style="margin-top:12px"><button id=full disabled>Scan full video</button><small id=progress>Two samples per second</small></div><progress style="width:100%;accent-color:var(--green)" hidden id=meter></progress>
 <small id=provenance>Precomputed sample · NanoDet at 2 Hz</small><p class=wrap id=tags></p>
 <small id=rate></small><small id=stats></small><div class="wrap legend"><span style="color:#b6ee74">▮ People</span><span style="color:#71d7fd">▮ Vehicles</span><span class=dim>▂ Sampled</span><span class=warn>▬ Watch area</span><span style="color:#ffac62">▏ View change</span></div>
 <div style="position:relative"><canvas id=ribbon aria-label="Activity timeline. Use the slider below to seek."></canvas><i id=needle></i></div>
@@ -92,4 +105,4 @@
 <div class="info wrap"><button id=save>Export JSON</button><button id=reset>Reset log</button></div><div id=chapters></div></details>
 </div></details>
 <footer><a href="lab.html">Training results</a> · <a href="architecture.html">Architecture review ↗</a> · <a href="archive.html">Open scene explorer ↗</a><div id=pipeline class=dim style="margin-top:16px">Local video processing · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
-</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="pair-report.js"></script><script src="sample-review.js"></script><script src="sample-motion.js"></script><script src="playback.js"></script><script src="context.js"></script><script src="audit.js"></script><script src="temporal-report.js"></script><script src="live.js"></script><script src="similar.js"></script><script src="studio.js"></script></html>
+</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="pair-report.js"></script><script src="sample-review.js"></script><script src="sample-motion.js"></script><script src="playback.js"></script><script src="context.js"></script><script src="audit.js"></script><script src="temporal-report.js"></script><script src="live.js"></script><script src="similar.js"></script><script src="studio.js"></script><script src="ensemble.js"></script></html>

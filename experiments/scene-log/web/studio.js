@@ -88,9 +88,9 @@ studio=(()=>{
    if(e.kind==='route'&&rows.some(r=>r.kind==='return'&&Math.abs(r.t-e.t)<1.5))continue
    rows.push(e)
   }
-  if(currentURL){
+  if(currentURL||machineOnly){
    for(const d of s.details.slice(0,24))rows.push({id:'shape'+d.start+d.originX,kind:'object',title:d.shape+' white shape',t:d.start,x:d.originX,y:d.originY,scale:.09})
-   for(const ev of events.filter(e=>!e.cut&&e.label!=='person').slice(0,24)){
+   if(currentURL)for(const ev of events.filter(e=>!e.cut&&e.label!=='person').slice(0,24)){
     const row=objectAt(ev)
     if(row)rows.push({...row,routine:!ev.alert})
    }

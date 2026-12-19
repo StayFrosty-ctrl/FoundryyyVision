@@ -21,7 +21,7 @@ $('rawAnalysis').onclick=()=>{
  a.download='evidence-'+raw.video_sha256.slice(0,12)+'.json';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-let boxTime=-1,gpuEvents=[],scanEvents=[],gpuTracks=null,videoGeneration=0
+let scanWindowCount=0,boxTime=-1,gpuEvents=[],scanEvents=[],gpuTracks=null,videoGeneration=0
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
 let studio=null
 let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
@@ -64,7 +64,7 @@ function currentBrief(){
  const result=sceneSummary(samples,events,v.duration,reviewed)
  result.details=repeatedItems([...samples.values()].sort((a,b)=>a.t-b.t))
  result.objects=currentURL||machineOnly?'':'Reviewed sample · At 00:04 one person holds what looks like rolled white paper. A pedestrian in red and navy carries a flat white sheet.'
- if(currentURL&&result.details.length){
+ if((currentURL||machineOnly)&&result.details.length){
   const kinds=[...new Set(result.details.map(d=>d.shape))]
   result.objects='Review '+kinds.join(' and ')+' white shapes near people. Material uncertain.'
  }
@@ -87,12 +87,13 @@ function currentBrief(){
   if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
  result.temporal=scanEvents
+ if(scanWindowCount&&!scanEvents.length)result.summary+=' No whole-frame action passed the cutoff in '+scanWindowCount+' windows.'
  if(scanEvents.length)result.summary+=' Experimental scan flagged '+scanEvents.slice(0,3).map(e=>e.title.toLowerCase()+' at '+e.t.toFixed(1)+'s').join(', ')+'. Check the footage.'
  const reviewedGPU=(!currentURL&&machineOnly&&!importedReport)?demoPairs:gpuEvents
  result.gestures=(!currentURL&&!importedReport?demoGestures:gpuEvents).filter(e=>e.kind==='armsOpen'&&!decisions.has(reviewKey(e)))
  const salient=result.gestures.filter(e=>e.salient)
  if(salient.length)result.summary+=' Review '+salient.slice(0,3).map(e=>e.title.toLowerCase()+' at '+e.t.toFixed(1)+'s').join(', ')+'.'
- result.pairReview=reviewedGPU.filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
+ result.pairReview=(!currentURL&&!machineOnly?[]:reviewedGPU).filter(e=>e.kind==='handshake'&&!decisions.has(reviewKey(e)))
  result.evidence=[...(result.evidence||[]),...gpuEvents.filter(e=>e.kind==='transferReview'&&!decisions.has(reviewKey(e)))]
  result.contacts=contactWindows(result.candidates,arms,frames).filter(e=>!decisions.has(reviewKey(e))&&
   !reviewed.concat(result.pairReview).some(r=>(!r.kind||r.kind==='handshake')&&Math.abs(r.t-e.t)<.7&&Math.hypot(r.x-e.x,r.y-e.y)<.12))
@@ -100,7 +101,10 @@ function currentBrief(){
  const likely=result.pairReview.filter(e=>!e.conflict&&!(e.votes<2))
  if(likely.length)result.summary+=' Possible handshake near '+time(likely[0].t)+'. Review the highlighted pair.'
  const disputed=result.pairReview.find(e=>e.conflict&&e.gap<=.12)
- if(disputed)result.summary+=' At '+disputed.t.toFixed(1)+'s the primary label conflicts with three handshake votes. Check the pair.'
+ if(disputed){
+  const primary=disputed.primary==='push'?'“push”':'the primary label'
+  result.summary+=' At '+disputed.t.toFixed(1)+'s '+primary+' conflicts with three handshake votes. Check the pair.'
+ }
  else if(likely.length<result.pairReview.length)result.summary+=' Contact is unclear and remains in the review queue.'
  const raw=evidenceReport()
  if(motionCache&&(motionCache.contextSource!==raw||!motionCache.context)){
@@ -186,7 +190,7 @@ function scan(force=false){
 function readyFrame({data}){
  busy=false
  if(data.error)return fail()
- if(data.ready){ready=true;$('full').disabled=false;status('Detector ready · Tap Play or choose a video. Processing stays on this device.');scan();return}
+ if(data.ready){ready=true;$('full').disabled=false;status('Detector ready · Tap Play or choose a video. Local unless you send a GPU scan.');scan();return}
  if(data.id!==epoch)return
  ticks.push(performance.now())
  if(inspectionActive)return
@@ -218,7 +222,7 @@ function report(){
  showEvidence(raw)
  $('auditBar').hidden=!raw
  $('rawAnalysis').hidden=!raw
- $('autoOnly').hidden=!!currentURL||!!importedReport
+ $('autoOnly').hidden=!!currentURL
  $('autoOnly').setAttribute('aria-pressed',machineOnly)
  say('autoOnly',machineOnly?'Show sample notes':'Hide sample notes')
  say('trackStats',raw?(raw.tracks?.length||0)+' track samples · '+raw.candidates.length+' pair windows · '+(raw.gestures?.length||0)+' gesture candidates':'')
@@ -286,7 +290,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- videoGeneration++;importedReport=null;gpuTracks=null;gpuEvents=[];scanEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
+ videoGeneration++;if(typeof clearEnsemble==='function')clearEnsemble();importedReport=null;gpuTracks=null;gpuEvents=[];scanEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -352,21 +356,7 @@ async function videoHash(file){
   for(let n=0;n<blob.size;n+=4194304)hash.update(new Uint8Array(await blob.slice(n,n+4194304).arrayBuffer()))
   return hash.digest('hex')
 }
-$('pairFile').onchange=async event=>{
- const inputReport=event.target.files[0],file=localFile,generation=videoGeneration
- if(!inputReport)return
- try{
-  if(inputReport.size>32000000)throw Error()
-  const parsed=JSON.parse(await inputReport.text())
-  const sha=await videoHash(file)
-  if(file!==localFile||generation!==videoGeneration)return
-  if(parsed?.schema==='temporal-scan-v1'){
-   scanEvents=temporalEvents(parsed,sha,v.duration)
-   say('pairNote',scanEvents.length+' experimental action candidates. Review in the timeline.')
-   dirty=true;report()
-   if(scanEvents.length)studio.audit(scanEvents[0])
-   return
-  }
+function applyPairs(parsed,sha){
   const matches=pairEvents(parsed,sha,v.duration)
   const linked=importTracks(parsed,v.duration)
   const changes=transferEvents(parsed,v.duration)
@@ -378,6 +368,26 @@ $('pairFile').onchange=async event=>{
   paint()
   const unclear=matches.filter(e=>e.conflict||e.votes<2).length
   say('pairNote',(matches.length-unclear)+' possible handshakes · '+unclear+' unclear contacts · '+changes.length+' changes of holder · '+gestures.length+' gesture candidates.')
+}
+$('pairFile').onchange=async event=>{
+ const inputReport=event.target.files[0],file=localFile,generation=videoGeneration
+ if(!inputReport)return
+ try{
+  if(inputReport.size>32000000)throw Error()
+  const parsed=JSON.parse(await inputReport.text())
+  const sha=await videoHash(file)
+  if(file!==localFile||generation!==videoGeneration)return
+  if(parsed?.schema==='temporal-scan-v1'){
+   applyScan(parsed,sha,'Imported report')
+   say('pairNote',scanEvents.length+' experimental action candidates. Review in the timeline.')
+   dirty=true;report()
+   if(scanEvents.length)studio.audit(scanEvents[0])
+   return
+  }
+  applyPairs(parsed,sha)
+  showPairs(parsed.candidates)
+  say('trackHealth',trackHealth(parsed))
+  if(modelReport)modelReport.pairs=parsed
   dirty=true;report();if(gpuEvents.length)studio.query(gpuEvents[0].t)
  }catch{say('pairNote','Could not match the GPU report to this video.')}
 }
@@ -537,6 +547,10 @@ function updateChapters(summary){
   else if(second&&summary.pairReview[1])response={answer:'Check the second candidate at '+summary.pairReview[1].t.toFixed(1)+'s. '+(summary.pairReview[1].conflict?'The model views disagree. ':'')+'Contact is unverified.',t:summary.pairReview[1].t}
   else if(second)response={answer:'A second handshake has not been verified.',t:summary.contacts[0]?.t}
   else if(known.length>1)response={answer:known.length+' reviewed handshakes at '+known.map(e=>e.t.toFixed(1)+'s').join(' and ')+'. '+known[1].detail,t:known[0].t}
+  else if(!known.length&&summary.pairReview.length>1){
+   const hits=summary.pairReview
+   response={answer:'Review '+hits.length+' possible contacts. '+hits.slice(0,6).map(e=>e.t.toFixed(1)+'s · '+(e.conflict?'conflicting views':e.votes===3?'three views favor a handshake':'uncertain contact')).join('. ')+'.',t:hits[0].t}
+  }
   else if(!known.length&&!summary.pairReview.length&&summary.contacts.length)response={answer:'Possible contact at '+summary.contacts[0].t.toFixed(1)+'s. A reach coincides with a close pass. Check the clip.',t:summary.contacts[0].t}
  }
  if(/arm spread|arms? open|gesture|what what|spread.*(hands|arms)|arm movement/.test(asked)&&summary.gestures.length){

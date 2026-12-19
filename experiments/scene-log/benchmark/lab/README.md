@@ -40,7 +40,31 @@ hf download facebook/vjepa2-vitl-fpc64-256 --revision b3c1679b7c34d3255ef3547f27
 python benchmark/lab/infer.py web/sample.mp4 "$WEIGHTS" scan.json
 ```
 
-Use **Import GPU analysis** in the player with the matching original video open. The file hash prevents importing a report against different footage. The offline path assumes constant frame rate and processes eight seconds at a time with two seconds of context on each side. The model estimates times only. It cannot place a tracking box. The player shows an unverified cue and can preserve an independent tracking report. This wrapper was assembled after the paid run. Its sampling grid and dashboard ingestion were tested separately. The combined CUDA wrapper needs an end-to-end replay.
+Use **Import GPU analysis** in the player with the matching original video open. The file hash prevents importing a report against different footage. The offline path assumes constant frame rate and processes eight seconds at a time with two seconds of context on each side. The model estimates times only. It cannot place a tracking box. The player shows an unverified cue and can preserve an independent tracking report. See the [end-to-end GPU replay](VALIDATION.md) for checks and misses.
+
+## Private dashboard inference
+
+The sample player runs the post-projection portions of four learned heads on stored GPU activations. It loads cached pair evidence separately. The private pack contains learned weights and video-derived data. Keep it out of public repositories and hosting. The dashboard also supports explicit uploads to a local worker. No standing GPU is included.
+
+For a complete pass use the environment and encoders above, Node 20+, onnxruntime-gpu 1.22.0 and the [pinned dense review dependencies](../GPU.md). Place YOLO11n in `$WEIGHTS/yolo.onnx`, RTMPose-m in `$WEIGHTS/m.onnx` and Qwen3-VL 4B in `$WEIGHTS/qwen`. Keep all six pair checkpoints in the original bundle layout. Run these commands from experiments/scene-log in a private checkout.
+
+```bash
+export PYTHONPATH="$PWD/benchmark/lab:$PWD/benchmark/research:$PWD/benchmark"
+umask 077
+mkdir -p ../private-check
+python benchmark/lab/check_gpu.py web/sample.mp4 "$WEIGHTS" ../private-check/scan.json --full --export
+python benchmark/lab/browser_pack.py "$WEIGHTS" ../private-check/scan.json web/ensemble
+node web/ensemble-test.cjs ../private-check/scan.json
+node web/bridge-test.cjs ../private-check/scan.json
+```
+
+The bridge test uses port 8765 and runs a local replay with the captured response. For new footage start the worker with the exact HTTPS origin of the dashboard, without a path or trailing slash.
+
+```bash
+python benchmark/lab/bridge.py "$WEIGHTS" "$DASHBOARD_ORIGIN" --full
+```
+
+Omit `--full` for the four-head scan only. On a remote worker, use authenticated SSH local forwarding of 127.0.0.1:8765 to the same loopback address on the GPU host. Never expose that HTTP port publicly. Use the temporary key in **Action scan → Run on a connected GPU**. The explicit send action uploads the original file. The worker processes one request at a time and removes temporary files on normal completion and handled failures. Use disposable encrypted storage and trusted inputs. A machine crash can leave temporary files behind. Stop the worker and terminate paid hardware when finished. If the browser blocks a local connection, use **Import GPU analysis** with the matching JSON.
 
 ## Reproduce or audit
 
