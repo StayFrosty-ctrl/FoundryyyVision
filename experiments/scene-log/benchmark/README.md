@@ -50,3 +50,5 @@ Expect 264 and 26 extracted observations. Check failures before scoring. See [ou
 - [Guo et al., ICML 2017](https://proceedings.mlr.press/v70/guo17a.html) explains why confidence needs calibration.
 - [DoTA](https://arxiv.org/abs/2004.03044) motivates evaluating event timing and location separately on moving cameras.
 - [ByteTrack](https://arxiv.org/abs/2110.06864) describes stronger detection association. Our browser uses short geometric matches, not a trained re-identification system.
+
+See the [video model lab](lab/README.md) for continuous localization, clip recognition, training results and offline scan instructions.

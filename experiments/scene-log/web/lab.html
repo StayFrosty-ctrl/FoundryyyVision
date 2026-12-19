@@ -1,0 +1,42 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv=Content-Security-Policy content="default-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Model lab · FoundryyyVision</title>
+<link rel=stylesheet href=lab.css>
+<header><nav><a href=live.html>Foundryyy<em>Vision</em></a><a href=live.html>Video review</a><a href=scenes.html>Prior results</a></nav></header>
+<main>
+<div class=title><div><small>Model lab &nbsp; / &nbsp; Experimental</small><h1>What did we miss?</h1></div><a class=export href=lab-data.json download>Download results</a></div>
+<p id=loading role=status>Loading recorded predictions…</p>
+<div id=body hidden>
+<section class=overview><div><small>Events located</small><strong id=found></strong><span id=recall></span></div><div><small>Correct action &amp; time</small><strong id=typed></strong><span id=f1></span></div><div><small>Unmatched alerts</small><strong id=extra></strong><span id=precision></span></div><div><small>Compute spend</small><strong id=cost></strong><span>Series total · $10 limit</span></div></section>
+<section class=hero>
+<div class=footage>
+<div class=screen><video id=movie controls muted playsinline preload=auto src=sample.mp4></video></div>
+<div id=rail role=group aria-label="Proposals in chronological order"></div>
+<div class=row><button id=prev aria-label="Previous proposal">Previous</button><button class=action id=replay>Replay 3 seconds</button><button id=next aria-label="Next proposal">Next</button></div>
+</div>
+<aside><small>Campus crossing &nbsp; / &nbsp; <span id=count></span></small>
+<h2 id=at></h2>
+<div id=votes></div>
+<details><summary>Inspect five Qwen crops</summary><p id=crops></p></details>
+<small>Qwen3-VL · Full frame · Unverified</small><p id=caption></p>
+</aside>
+</section>
+<div class=row><button id=first>First handshake · 4.0s</button><button id=second>Missed handshake · 17.3s</button></div>
+<p class=note>Both bookmarks come from review. Select any proposal or scrub to compare saved model outputs. “Other” includes uncertain contact. A proposed label can be wrong. No model here verified a push. The browser player uses a separate local pipeline.</p>
+<section><small>Continuous footage &nbsp; / &nbsp; UT-Interaction</small><h2>Finding the moment</h2>
+<p>Every half-second, the scan watched the full frame and three overlapping crops. Each alert can match one annotated interval. A correct action also needs the right label.</p>
+<div id=scanTable class=table></div>
+<p id=variance></p><p>The second pass combined four models after we saw the first result. Both used the same ten evaluation recordings. We need fresh cameras to confirm the improvement. The dense scan produced no campus alerts.</p></section>
+<section><small>Clip recognition &nbsp; / &nbsp; 5,126 held-out clips</small><h2>What changes when the view degrades?</h2>
+<div id=sets class=row><button id=hmdb>HMDB51</button><button id=ucf>UCF101</button></div>
+<p id=partition></p>
+<div class=legend><b>VideoMAE</b><b>V-JEPA 2</b><b>Qwen3-VL 8B</b></div>
+<div id=chart></div>
+<p id=gate></p><p id=search></p>
+<p>Qwen chose from a list of actions without training on these examples here. Only the two trained classifiers were tested on degraded views. The clips already contain actions. These scores cannot measure how often a live feed will raise false alarms.</p></section>
+<section><small>Contact proposals &nbsp; / &nbsp; Clean clips</small><h2>Which reviewer works best?</h2><div id=pairTable class=table></div>
+<p>Scores use the highest ranked label before abstention. Six ambiguous UT windows were excluded. Oxford clips and UT proposals differ in framing and action mix. The five-crop vote only ran on UT and campus.</p></section>
+<section><small>RunPod &nbsp; / &nbsp; Pod deleted</small><h2>Where the budget went</h2>
+<p id=billing></p>
+<p>We trained temporal classifiers, tuned VideoMAE attention layers, and measured movement on frozen and panning still images. Qwen independently described 701 overlapping windows from 21 recordings. YOLO and Qwen weights stayed fixed.</p></section>
+</div></main><script src=lab.js></script></html>

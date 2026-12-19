@@ -1,0 +1,729 @@
+{
+  "clips": {
+    "hmdb": {
+      "counts": {
+        "train": 4110,
+        "val": 1289,
+        "test": 1357
+      },
+      "classes": 51,
+      "kin": {
+        "clean": 1030,
+        "small": 1021,
+        "obstruct": 963,
+        "blur": 732,
+        "reverse": 960,
+        "crop": 1031
+      },
+      "alt": {
+        "clean": 946,
+        "small": 990,
+        "obstruct": 932,
+        "blur": 653,
+        "reverse": 781,
+        "crop": 957
+      },
+      "qwen": 855,
+      "retrieval": {
+        "queries": 1357,
+        "first": 907,
+        "five": 1142
+      },
+      "gate": {
+        "clean": {
+          "total": 1357,
+          "matches_source": 1030,
+          "accepted": 1356,
+          "accepted_matching": 1029
+        },
+        "still": {
+          "total": 1357,
+          "matches_source": 501,
+          "accepted": 0,
+          "accepted_matching": 0
+        },
+        "stabilizedStill": {
+          "total": 1357,
+          "matches_source": 415,
+          "accepted": 0,
+          "accepted_matching": 0
+        },
+        "small": {
+          "total": 1357,
+          "matches_source": 1021,
+          "accepted": 1354,
+          "accepted_matching": 1019
+        },
+        "obstruct": {
+          "total": 1357,
+          "matches_source": 963,
+          "accepted": 1352,
+          "accepted_matching": 960
+        },
+        "blur": {
+          "total": 1357,
+          "matches_source": 732,
+          "accepted": 1354,
+          "accepted_matching": 730
+        },
+        "drops": {
+          "total": 1357,
+          "matches_source": 866,
+          "accepted": 1092,
+          "accepted_matching": 722
+        },
+        "dark": {
+          "total": 1357,
+          "matches_source": 1027,
+          "accepted": 1355,
+          "accepted_matching": 1025
+        },
+        "pan": {
+          "total": 1357,
+          "matches_source": 1014,
+          "accepted": 1340,
+          "accepted_matching": 1001
+        },
+        "flash": {
+          "total": 1357,
+          "matches_source": 1022,
+          "accepted": 1356,
+          "accepted_matching": 1021
+        }
+      }
+    },
+    "ucf": {
+      "counts": {
+        "train": 7932,
+        "val": 1579,
+        "test": 3769
+      },
+      "classes": 101,
+      "kin": {
+        "clean": 3650,
+        "small": 3598,
+        "obstruct": 3500,
+        "blur": 2704,
+        "reverse": 3627,
+        "crop": 3644
+      },
+      "alt": {
+        "clean": 3450,
+        "small": 3456,
+        "obstruct": 3406,
+        "blur": 2352,
+        "reverse": 3139,
+        "crop": 3462
+      },
+      "qwen": 3038,
+      "retrieval": {
+        "queries": 3769,
+        "first": 3546,
+        "five": 3668
+      },
+      "gate": {
+        "clean": {
+          "total": 3769,
+          "matches_source": 3650,
+          "accepted": 3763,
+          "accepted_matching": 3644
+        },
+        "still": {
+          "total": 3769,
+          "matches_source": 2666,
+          "accepted": 0,
+          "accepted_matching": 0
+        },
+        "stabilizedStill": {
+          "total": 3769,
+          "matches_source": 2303,
+          "accepted": 0,
+          "accepted_matching": 0
+        },
+        "small": {
+          "total": 3769,
+          "matches_source": 3597,
+          "accepted": 3757,
+          "accepted_matching": 3587
+        },
+        "obstruct": {
+          "total": 3769,
+          "matches_source": 3500,
+          "accepted": 3706,
+          "accepted_matching": 3454
+        },
+        "blur": {
+          "total": 3769,
+          "matches_source": 2705,
+          "accepted": 3741,
+          "accepted_matching": 2697
+        },
+        "drops": {
+          "total": 3769,
+          "matches_source": 3445,
+          "accepted": 2405,
+          "accepted_matching": 2211
+        },
+        "dark": {
+          "total": 3769,
+          "matches_source": 3631,
+          "accepted": 3764,
+          "accepted_matching": 3626
+        },
+        "pan": {
+          "total": 3769,
+          "matches_source": 3626,
+          "accepted": 3704,
+          "accepted_matching": 3571
+        },
+        "flash": {
+          "total": 3769,
+          "matches_source": 3635,
+          "accepted": 3766,
+          "accepted_matching": 3632
+        }
+      }
+    }
+  },
+  "campus": [
+    {
+      "t": 1.7,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 2.7,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "handshake",
+        "other"
+      ],
+      "votes": [
+        "hug",
+        "handshake",
+        "handshake",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 3.5,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 3.6,
+      "labels": [
+        "handshake",
+        "abstained",
+        "abstained",
+        "abstained",
+        "handshake",
+        "handshake"
+      ],
+      "votes": [
+        "handshake",
+        "handshake",
+        "handshake",
+        "hug",
+        "handshake"
+      ]
+    },
+    {
+      "t": 4,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "handshake",
+        "handshake",
+        "handshake"
+      ],
+      "votes": [
+        "handshake",
+        "handshake",
+        "handshake",
+        "handshake",
+        "handshake"
+      ]
+    },
+    {
+      "t": 6,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 6.3,
+      "labels": [
+        "abstained",
+        "abstained",
+        "handshake",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 7.4,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 9,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 10.8,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 12.7,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 12.9,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 13.9,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "push"
+      ]
+    },
+    {
+      "t": 14.4,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "push",
+        "other"
+      ]
+    },
+    {
+      "t": 14.8,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    },
+    {
+      "t": 15.4,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "hug",
+        "other"
+      ]
+    },
+    {
+      "t": 15.6,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "push"
+      ],
+      "votes": [
+        "push",
+        "push",
+        "push",
+        "push",
+        "other"
+      ]
+    },
+    {
+      "t": 16,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "push",
+        "push"
+      ],
+      "votes": [
+        "push",
+        "push",
+        "other",
+        "push",
+        "push"
+      ]
+    },
+    {
+      "t": 17.2,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "point",
+        "other"
+      ]
+    },
+    {
+      "t": 17.3,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "abstained",
+        "hug",
+        "push"
+      ],
+      "votes": [
+        "push",
+        "push",
+        "push",
+        "push",
+        "push"
+      ]
+    },
+    {
+      "t": 19.9,
+      "labels": [
+        "abstained",
+        "abstained",
+        "abstained",
+        "handshake",
+        "other",
+        "other"
+      ],
+      "votes": [
+        "other",
+        "other",
+        "other",
+        "other",
+        "other"
+      ]
+    }
+  ],
+  "metrics": [
+    [
+      94,
+      90
+    ],
+    [
+      92,
+      91
+    ],
+    [
+      90,
+      94
+    ],
+    [
+      89,
+      98
+    ],
+    [
+      82,
+      110
+    ],
+    [
+      80
+    ]
+  ],
+  "scans": [
+    {
+      "epoch": 4,
+      "threshold": 0.65,
+      "typed": {
+        "hits": 48,
+        "alerts": 79,
+        "events": 86,
+        "f1": 0.5818181818181818
+      },
+      "activity": {
+        "hits": 50,
+        "alerts": 79,
+        "events": 86,
+        "f1": 0.6060606060606061
+      },
+      "quality": 0.593939393939394
+    },
+    {
+      "typed": {
+        "hits": 56,
+        "alerts": 65,
+        "events": 86,
+        "f1": 0.7417218543046358
+      },
+      "activity": {
+        "hits": 58,
+        "alerts": 65,
+        "events": 86,
+        "f1": 0.7682119205298014
+      },
+      "quality": 0.7549668874172186
+    }
+  ],
+  "repeat": {
+    "n": 48,
+    "mean": 0.48989493046165733,
+    "low": 0.3894736842105263,
+    "high": 0.5942857142857143
+  },
+  "captions": [
+    {
+      "video": "campus",
+      "start": 0.0,
+      "end": 4.0,
+      "text": "Three people enter frame from right, walk leftward across paved area, passing near central pole and tripod.",
+      "verified": false,
+      "seconds": 2.406
+    },
+    {
+      "video": "campus",
+      "start": 2.0,
+      "end": 6.0,
+      "text": "Three people walk toward camera, then stop near pole. Another person walks past them, moving right.",
+      "verified": false,
+      "seconds": 2.384
+    },
+    {
+      "video": "campus",
+      "start": 4.0,
+      "end": 8.0,
+      "text": "People walk across paved area near building. One person exits frame right. Another walks left toward group.",
+      "verified": false,
+      "seconds": 2.485
+    },
+    {
+      "video": "campus",
+      "start": 6.0,
+      "end": 10.0,
+      "text": "People walk across paved area, moving away from building, toward grassy field, while others remain near building entrance.",
+      "verified": false,
+      "seconds": 2.599
+    },
+    {
+      "video": "campus",
+      "start": 8.0,
+      "end": 12.0,
+      "text": "People walk across paved area near building. One person walks away from group toward right side of frame.",
+      "verified": false,
+      "seconds": 2.384
+    },
+    {
+      "video": "campus",
+      "start": 10.0,
+      "end": 14.0,
+      "text": "People walk across paved area near building. One person walks away from group toward right side of frame.",
+      "verified": false,
+      "seconds": 2.405
+    },
+    {
+      "video": "campus",
+      "start": 12.0,
+      "end": 16.0,
+      "text": "People walk across paved area, some heading toward building, others toward parked vehicles, while others remain stationary near grassy field.",
+      "verified": false,
+      "seconds": 2.669
+    },
+    {
+      "video": "campus",
+      "start": 14.0,
+      "end": 18.0,
+      "text": "People walk across paved area, some moving toward building, others toward parked vehicles, changing positions over time.",
+      "verified": false,
+      "seconds": 1.879
+    },
+    {
+      "video": "campus",
+      "start": 16.0,
+      "end": 20.0,
+      "text": "People walk across paved area, moving away from building, toward right side of frame, passing by tripod and caution tape.",
+      "verified": false,
+      "seconds": 1.306
+    },
+    {
+      "video": "campus",
+      "start": 18.0,
+      "end": 20.0,
+      "text": "People walk across paved area, some stop, others continue moving. Camera remains stationary.",
+      "verified": false,
+      "seconds": 1.025
+    }
+  ],
+  "cost": {
+    "currency": "USD",
+    "cap": 10,
+    "prior": [
+      0.08119618860655464,
+      0.24715210549766198
+    ],
+    "current": 9.6070282667,
+    "source": "RunPod balance change, including delayed charges",
+    "hardware": "8 \u00d7 NVIDIA H100",
+    "gpu_hourly_total": 35.12,
+    "disk_hourly": 0.015,
+    "deleted": true
+  }
+}

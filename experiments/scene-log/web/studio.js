@@ -64,7 +64,7 @@ studio=(()=>{
  }
  const stamp=t=>time(Math.round(t*10)/10)+'.'+Math.round(t*10)%10
  function gather(s){
-  const rows=[...promptRows,...(s.contacts||[]).map(e=>({...e,hit:e})),...(s.pairReview||[]).map(e=>({...e,hit:e}))]
+  const rows=[...(s.temporal||[]),...promptRows,...(s.contacts||[]).map(e=>({...e,hit:e})),...(s.pairReview||[]).map(e=>({...e,hit:e}))]
   for(const e of s.gestures||[])rows.push({...e,hit:e})
   for(const hit of s.evidence||[])if(hit.kind==='transferReview'){
    rows.push({...hit,hit,id:hit.id||'transfer'+hit.trackId+'-'+hit.t,title:hit.label+' · check holder change'})
@@ -145,7 +145,30 @@ studio=(()=>{
    el.style.transform=on?'scale(2)':''
   }
  }
+ $('similar').onclick=()=>{
+  const panel=$('related')
+  if(!selected||scanning)return
+  panel.hidden=!panel.hidden
+  $('similar').setAttribute('aria-expanded',String(!panel.hidden))
+  if(panel.hidden)return
+  const raw=evidenceReport()
+  const frames=raw?.tracks?.length&&selected.kind!=='object'?MotionTCN.regularize(importTracks(raw,raw.duration)):motionCache?.signalTracks
+  const matches=relatedPaths(frames,selected)
+  panel.replaceChildren()
+  const note=document.createElement('small')
+  note.textContent=matches.length?'Similar movement in this video · check each match':'No close match with three seconds of continuous tracking. Gaps can hide events.'
+  panel.append(note)
+  for(const hit of matches){
+   const button=document.createElement('button')
+   button.textContent='▶  '+stamp(hit.t)+'  '+hit.title
+   button.onclick=()=>select(hit)
+   panel.append(button)
+  }
+ }
  function highlight(e){
+  $('related').hidden=true
+  $('similar').setAttribute('aria-expanded','false')
+  $('similar').hidden=!e||e.kind==='similar'||!Number.isFinite(e.x)
   clearedAt=e?null:v.currentTime
   selected=e;active='';$('contextReplay').hidden=!e
   $('selected').hidden=!e
@@ -199,6 +222,15 @@ studio=(()=>{
   const c=cues.find(c=>t>=c.start&&t<=c.end)
   if(!c)return false
   const {e}=c,source=tracks()
+  if(e.kind==='temporal'){
+   const flag=document.createElement('span')
+   flag.className='cueCaption'
+   flag.style.setProperty('--tone',color(e))
+   flag.style.left='50%';flag.style.top='8px'
+   flag.textContent=e.title+' · review'
+   layer.append(flag)
+   return true
+  }
   if(c.source!==source){
    c.source=source
    if(e.context&&e.kind==='object')c.ids=[]

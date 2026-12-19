@@ -186,3 +186,7 @@ body{font-size:16px}
 #signalRows time{color:var(--mint);font-variant-numeric:tabular-nums}
 #signalRows span,#signalPanel p{color:var(--dim);line-height:1.5;font-size:13px}
 @media(max-width:640px){#signalRows button{grid-template-columns:48px 1fr}#signalRows span{grid-column:2}}
+#related{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#related small{width:100%;color:var(--dim)}
+#related button,#similar[aria-expanded=true]{border-color:#326459;color:var(--mint);background:#122c27}
+@media(max-width:890px){nav .archive{display:none}}

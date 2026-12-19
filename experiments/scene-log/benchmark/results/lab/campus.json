@@ -1,0 +1,82 @@
+[
+  {
+    "video": "campus",
+    "start": 0.0,
+    "end": 4.0,
+    "text": "Three people enter frame from right, walk leftward across paved area, passing near central pole and tripod.",
+    "verified": false,
+    "seconds": 2.406
+  },
+  {
+    "video": "campus",
+    "start": 2.0,
+    "end": 6.0,
+    "text": "Three people walk toward camera, then stop near pole. Another person walks past them, moving right.",
+    "verified": false,
+    "seconds": 2.384
+  },
+  {
+    "video": "campus",
+    "start": 4.0,
+    "end": 8.0,
+    "text": "People walk across paved area near building. One person exits frame right. Another walks left toward group.",
+    "verified": false,
+    "seconds": 2.485
+  },
+  {
+    "video": "campus",
+    "start": 6.0,
+    "end": 10.0,
+    "text": "People walk across paved area, moving away from building, toward grassy field, while others remain near building entrance.",
+    "verified": false,
+    "seconds": 2.599
+  },
+  {
+    "video": "campus",
+    "start": 8.0,
+    "end": 12.0,
+    "text": "People walk across paved area near building. One person walks away from group toward right side of frame.",
+    "verified": false,
+    "seconds": 2.384
+  },
+  {
+    "video": "campus",
+    "start": 10.0,
+    "end": 14.0,
+    "text": "People walk across paved area near building. One person walks away from group toward right side of frame.",
+    "verified": false,
+    "seconds": 2.405
+  },
+  {
+    "video": "campus",
+    "start": 12.0,
+    "end": 16.0,
+    "text": "People walk across paved area, some heading toward building, others toward parked vehicles, while others remain stationary near grassy field.",
+    "verified": false,
+    "seconds": 2.669
+  },
+  {
+    "video": "campus",
+    "start": 14.0,
+    "end": 18.0,
+    "text": "People walk across paved area, some moving toward building, others toward parked vehicles, changing positions over time.",
+    "verified": false,
+    "seconds": 1.879
+  },
+  {
+    "video": "campus",
+    "start": 16.0,
+    "end": 20.0,
+    "text": "People walk across paved area, moving away from building, toward right side of frame, passing by tripod and caution tape.",
+    "verified": false,
+    "seconds": 1.306
+  },
+  {
+    "video": "campus",
+    "start": 18.0,
+    "end": 20.0,
+    "text": "People walk across paved area, some stop, others continue moving. Camera remains stationary.",
+    "verified": false,
+    "seconds": 1.025
+  }
+]

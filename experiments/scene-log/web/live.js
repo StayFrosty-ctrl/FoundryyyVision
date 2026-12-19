@@ -21,7 +21,7 @@ $('rawAnalysis').onclick=()=>{
  a.download='evidence-'+raw.video_sha256.slice(0,12)+'.json';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-let boxTime=-1,gpuEvents=[],gpuTracks=null,videoGeneration=0
+let boxTime=-1,gpuEvents=[],scanEvents=[],gpuTracks=null,videoGeneration=0
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
 let studio=null
 let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
@@ -86,6 +86,8 @@ function currentBrief(){
   result.summary+=' Review '+new Intl.ListFormat('en').format(result.timeline.map(i=>i.detail))+'.'
   if(result.timeline.some(i=>i.kind==='wrists'))result.summary+=' Wrist proximity alone cannot verify contact or a transfer.'
  }
+ result.temporal=scanEvents
+ if(scanEvents.length)result.summary+=' Experimental scan flagged '+scanEvents.slice(0,3).map(e=>e.title.toLowerCase()+' at '+e.t.toFixed(1)+'s').join(', ')+'. Check the footage.'
  const reviewedGPU=(!currentURL&&machineOnly&&!importedReport)?demoPairs:gpuEvents
  result.gestures=(!currentURL&&!importedReport?demoGestures:gpuEvents).filter(e=>e.kind==='armsOpen'&&!decisions.has(reviewKey(e)))
  const salient=result.gestures.filter(e=>e.salient)
@@ -284,7 +286,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- videoGeneration++;importedReport=null;gpuTracks=null;gpuEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
+ videoGeneration++;importedReport=null;gpuTracks=null;gpuEvents=[];scanEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -358,6 +360,13 @@ $('pairFile').onchange=async event=>{
   const parsed=JSON.parse(await inputReport.text())
   const sha=await videoHash(file)
   if(file!==localFile||generation!==videoGeneration)return
+  if(parsed?.schema==='temporal-scan-v1'){
+   scanEvents=temporalEvents(parsed,sha,v.duration)
+   say('pairNote',scanEvents.length+' experimental action candidates. Review in the timeline.')
+   dirty=true;report()
+   if(scanEvents.length)studio.audit(scanEvents[0])
+   return
+  }
   const matches=pairEvents(parsed,sha,v.duration)
   const linked=importTracks(parsed,v.duration)
   const changes=transferEvents(parsed,v.duration)

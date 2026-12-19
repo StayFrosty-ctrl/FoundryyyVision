@@ -1,0 +1,47 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f5f8f7;--muted:#b1bcb8;--line:#30423f;--green:#6ce5bf;--warm:#ffc178;--blue:#92bfff}
+body{margin:0;background:#0c1111;color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+nav,main{width:min(1160px,92%);margin:auto}
+nav,.row,.title,.legend{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+nav{padding:1.2rem 0}nav a:first-child{font-size:1.25rem;font-weight:750;letter-spacing:-.045em;margin-right:auto;color:var(--ink)}
+a{color:var(--muted);text-decoration:none;font-size:.93rem}
+a:hover,em{color:var(--warm);font-style:normal}
+.title{justify-content:space-between;margin:2.6rem 0 1.4rem}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.18;letter-spacing:-.055em}
+small{display:block;font:600 .8rem/1.6 ui-monospace,monospace;color:var(--green);text-transform:uppercase;letter-spacing:.09em}
+p{color:var(--muted);max-width:85ch;margin:.65rem 0}
+button,.export{cursor:pointer;border:1px solid #42504c;color:var(--ink);border-radius:.55rem;padding:.6rem .9rem;background:#182220;font:600 .91rem/1.4 system-ui}
+button:hover,.export:hover{border-color:var(--green)}button:disabled{opacity:.45;cursor:default}
+.action,button[aria-pressed=true]{background:var(--green);color:#0e251f}
+.overview{display:grid;grid-template-columns:repeat(4,1fr);background:#14201e;border:1px solid var(--line);border-radius:.9rem}
+.overview div{padding:1.15rem}.overview span{font-size:.9rem;color:var(--muted)}strong{display:block;font-size:clamp(1.55rem,3.5vw,2.5rem);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.overview div:nth-child(3) strong{color:var(--warm)}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(20rem,1fr);gap:1.35rem;margin:1.65rem 0 1rem;align-items:start}
+.screen{background:#000;border-radius:1rem;overflow:hidden}
+video{display:block;width:100%;max-height:60vh}
+aside{padding:1rem 1.25rem;background:#151c1b;border-radius:1rem;border:1px solid var(--line)}
+h2{font-size:clamp(1.35rem,3vw,1.85rem);letter-spacing:-.035em}
+#votes div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:.47rem 0;gap:.6rem;font-size:.95rem}
+#votes b{color:var(--warm);font-weight:600}
+#votes .muted{color:var(--muted);font-weight:400}
+#rail{display:flex;gap:3px;margin:1rem 0}
+#rail button{flex:1;min-width:0;height:2.25rem;padding:0;border-radius:4px;background:#30433e;border:0}
+#rail button[aria-pressed=true]{background:var(--warm);box-shadow:0 0 0 2px #734923}
+#rail button:hover{background:var(--green)}
+.row{gap:.55rem}.footage .row{justify-content:space-between}
+summary{cursor:pointer;color:var(--warm)}details{margin:1rem 0}
+#caption{font-size:.96rem}.note{border-left:3px solid var(--warm);padding-left:1rem;margin:1.4rem 0}
+section:not(.hero,.overview){border-top:1px solid var(--line);padding:2rem 0}
+.table{overflow-x:auto;margin:1rem 0}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{font-variant-numeric:tabular-nums;padding:.75rem .7rem;border-bottom:1px solid var(--line)}
+th{font-size:.9rem;color:var(--muted)}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#16241f}
+.legend{margin:1rem 0;font-size:.92rem}.legend b:first-child{color:var(--green)}.legend b:nth-child(2){color:var(--blue)}.legend b:last-child{color:var(--warm)}
+#chart{display:grid;grid-template-columns:repeat(2,1fr);gap:1.1rem 2.6rem;margin:1rem 0 1.6rem}
+#chart div div{display:grid;align-items:center;grid-template-columns:1fr 4.1rem;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
+meter{width:100%;height:1.2rem;appearance:none;background:none}
+meter::-webkit-meter-bar{background:#23302d;border:0;height:.5rem}
+meter::-webkit-meter-optimum-value{background:var(--tone)}
+meter::-moz-meter-bar{background:var(--tone)}
+meter.kin{--tone:var(--green)}meter.alt{--tone:var(--blue)}meter.qwen{--tone:var(--warm)}
+@media(max-width:880px){.overview{grid-template-columns:1fr 1fr}.hero,#chart{grid-template-columns:1fr}.overview div{padding:.8rem}nav a:last-child{display:none}.title{margin:1.2rem 0}.footage button{padding:.6rem .48rem}.overview small{font-size:.74rem}.row{gap:.4rem}#rail{gap:2px}}
