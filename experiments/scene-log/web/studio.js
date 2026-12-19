@@ -56,7 +56,7 @@ studio=(()=>{
  }
  function tracked(time=v.paused?v.currentTime:playbackTime){
   if(v.seeking||scanning)return []
-  const result=tracks().at(time)
+  const result=(displayTracks||tracks()).at(time)
   if(gpuTracks)return result.concat((Math.abs(time-boxTime)<.18?boxes:[]).filter(b=>b.label!=='person'))
   if(!currentURL&&engineName==='nano'&&!modelFiles.pose)return [...result,...boxes.filter(b=>Math.abs(time-boxTime)<.18&&b.label!=='person')]
   if(!result.length&&Math.abs(time-boxTime)<.18)return boxes

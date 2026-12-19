@@ -1,0 +1,365 @@
+{
+  "Browse1.boxes": {
+    "frames": 209,
+    "annotated": 122,
+    "original": 36,
+    "enhanced": 41,
+    "added": 7,
+    "matched": 5,
+    "verified_continuity": 5
+  },
+  "Browse2.boxes": {
+    "frames": 176,
+    "annotated": 80,
+    "original": 21,
+    "enhanced": 21,
+    "added": 0,
+    "matched": 0
+  },
+  "Browse3.boxes": {
+    "frames": 183,
+    "annotated": 75,
+    "original": 10,
+    "enhanced": 10,
+    "added": 0,
+    "matched": 0
+  },
+  "Browse_WhileWaiting1.boxes": {
+    "frames": 159,
+    "annotated": 69,
+    "original": 0,
+    "enhanced": 0,
+    "added": 0,
+    "matched": 0
+  },
+  "Browse_WhileWaiting2.boxes": {
+    "frames": 380,
+    "annotated": 161,
+    "original": 4,
+    "enhanced": 4,
+    "added": 0,
+    "matched": 0
+  },
+  "EnterExitCrossingPaths1cor.boxes": {
+    "frames": 77,
+    "annotated": 271,
+    "original": 258,
+    "enhanced": 258,
+    "added": 0,
+    "matched": 0
+  },
+  "EnterExitCrossingPaths1front.boxes": {
+    "frames": 77,
+    "annotated": 98,
+    "original": 65,
+    "enhanced": 66,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "EnterExitCrossingPaths2cor.boxes": {
+    "frames": 97,
+    "annotated": 144,
+    "original": 136,
+    "enhanced": 136,
+    "added": 0,
+    "matched": 0
+  },
+  "EnterExitCrossingPaths2front.boxes": {
+    "frames": 97,
+    "annotated": 188,
+    "original": 110,
+    "enhanced": 114,
+    "added": 4,
+    "matched": 4,
+    "verified_continuity": 4
+  },
+  "LeftBag.boxes": {
+    "frames": 288,
+    "annotated": 255,
+    "original": 29,
+    "enhanced": 31,
+    "added": 2,
+    "matched": 2,
+    "verified_continuity": 2
+  },
+  "LeftBox.boxes": {
+    "frames": 173,
+    "annotated": 105,
+    "original": 3,
+    "enhanced": 3,
+    "added": 0,
+    "matched": 0
+  },
+  "Meet_Crowd.boxes": {
+    "frames": 99,
+    "annotated": 155,
+    "original": 1,
+    "enhanced": 1,
+    "added": 0,
+    "matched": 0
+  },
+  "Meet_Split_3rdGuy.boxes": {
+    "frames": 185,
+    "annotated": 69,
+    "original": 0,
+    "enhanced": 0,
+    "added": 0,
+    "matched": 0
+  },
+  "Meet_WalkSplit.boxes": {
+    "frames": 125,
+    "annotated": 71,
+    "original": 8,
+    "enhanced": 8,
+    "added": 0,
+    "matched": 0
+  },
+  "Meet_WalkTogether1.boxes": {
+    "frames": 142,
+    "annotated": 46,
+    "original": 7,
+    "enhanced": 7,
+    "added": 0,
+    "matched": 0
+  },
+  "Meet_WalkTogether2.boxes": {
+    "frames": 166,
+    "annotated": 87,
+    "original": 2,
+    "enhanced": 2,
+    "added": 0,
+    "matched": 0
+  },
+  "OneLeaveShop1cor.boxes": {
+    "frames": 59,
+    "annotated": 243,
+    "original": 212,
+    "enhanced": 212,
+    "added": 0,
+    "matched": 0
+  },
+  "OneLeaveShop1front.boxes": {
+    "frames": 59,
+    "annotated": 50,
+    "original": 27,
+    "enhanced": 27,
+    "added": 3,
+    "matched": 0
+  },
+  "OneLeaveShopReenter1cor.boxes": {
+    "frames": 78,
+    "annotated": 80,
+    "original": 77,
+    "enhanced": 77,
+    "added": 0,
+    "matched": 0
+  },
+  "OneLeaveShopReenter1front.boxes": {
+    "frames": 78,
+    "annotated": 80,
+    "original": 61,
+    "enhanced": 61,
+    "added": 0,
+    "matched": 0
+  },
+  "OneStopEnter2cor.boxes": {
+    "frames": 545,
+    "annotated": 794,
+    "original": 708,
+    "enhanced": 710,
+    "added": 2,
+    "matched": 2,
+    "verified_continuity": 2
+  },
+  "OneStopEnter2front.boxes": {
+    "frames": 545,
+    "annotated": 263,
+    "original": 159,
+    "enhanced": 163,
+    "added": 5,
+    "matched": 5,
+    "verified_continuity": 5
+  },
+  "OneStopNoEnter1cor.boxes": {
+    "frames": 145,
+    "annotated": 322,
+    "original": 294,
+    "enhanced": 296,
+    "added": 2,
+    "matched": 2,
+    "verified_continuity": 2
+  },
+  "OneStopNoEnter1front.boxes": {
+    "frames": 145,
+    "annotated": 61,
+    "original": 28,
+    "enhanced": 28,
+    "added": 0,
+    "matched": 0
+  },
+  "ShopAssistant1cor.boxes": {
+    "frames": 335,
+    "annotated": 370,
+    "original": 343,
+    "enhanced": 343,
+    "added": 0,
+    "matched": 0
+  },
+  "ShopAssistant1front.boxes": {
+    "frames": 335,
+    "annotated": 441,
+    "original": 251,
+    "enhanced": 256,
+    "added": 6,
+    "matched": 5,
+    "verified_continuity": 5
+  },
+  "Walk1.boxes": {
+    "frames": 123,
+    "annotated": 53,
+    "original": 19,
+    "enhanced": 20,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "Walk2.boxes": {
+    "frames": 212,
+    "annotated": 461,
+    "original": 6,
+    "enhanced": 7,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "Walk3.boxes": {
+    "frames": 276,
+    "annotated": 106,
+    "original": 40,
+    "enhanced": 42,
+    "added": 2,
+    "matched": 2,
+    "verified_continuity": 2
+  },
+  "WalkByShop1cor.boxes": {
+    "frames": 472,
+    "annotated": 2052,
+    "original": 1671,
+    "enhanced": 1672,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "WalkByShop1front.boxes": {
+    "frames": 472,
+    "annotated": 149,
+    "original": 113,
+    "enhanced": 114,
+    "added": 4,
+    "matched": 1
+  },
+  "fresh/OneLeaveShop2cor.boxes": {
+    "frames": 224,
+    "annotated": 763,
+    "original": 570,
+    "enhanced": 570,
+    "added": 0,
+    "matched": 0
+  },
+  "fresh/OneLeaveShop2front.boxes": {
+    "frames": 224,
+    "annotated": 57,
+    "original": 38,
+    "enhanced": 38,
+    "added": 0,
+    "matched": 0
+  },
+  "fresh/OneLeaveShopReenter2cor.boxes": {
+    "frames": 112,
+    "annotated": 418,
+    "original": 370,
+    "enhanced": 371,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "fresh/OneLeaveShopReenter2front.boxes": {
+    "frames": 112,
+    "annotated": 154,
+    "original": 90,
+    "enhanced": 90,
+    "added": 0,
+    "matched": 0
+  },
+  "fresh/OneShopOneWait1cor.boxes": {
+    "frames": 276,
+    "annotated": 745,
+    "original": 691,
+    "enhanced": 695,
+    "added": 4,
+    "matched": 4,
+    "verified_continuity": 4
+  },
+  "fresh/OneShopOneWait1front.boxes": {
+    "frames": 276,
+    "annotated": 281,
+    "original": 182,
+    "enhanced": 186,
+    "added": 4,
+    "matched": 4,
+    "verified_continuity": 3
+  },
+  "fresh/OneShopOneWait2cor.boxes": {
+    "frames": 293,
+    "annotated": 1314,
+    "original": 1212,
+    "enhanced": 1212,
+    "added": 0,
+    "matched": 0
+  },
+  "fresh/OneShopOneWait2front.boxes": {
+    "frames": 293,
+    "annotated": 466,
+    "original": 286,
+    "enhanced": 286,
+    "added": 1,
+    "matched": 0
+  },
+  "fresh/OneStopMoveEnter1cor.boxes": {
+    "frames": 318,
+    "annotated": 2614,
+    "original": 2319,
+    "enhanced": 2320,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "fresh/OneStopMoveEnter1front.boxes": {
+    "frames": 318,
+    "annotated": 758,
+    "original": 386,
+    "enhanced": 390,
+    "added": 5,
+    "matched": 4,
+    "verified_continuity": 4
+  },
+  "fresh/OneStopMoveNoEnter1cor.boxes": {
+    "frames": 333,
+    "annotated": 433,
+    "original": 403,
+    "enhanced": 404,
+    "added": 1,
+    "matched": 1,
+    "verified_continuity": 1
+  },
+  "fresh/OneStopMoveNoEnter1front.boxes": {
+    "frames": 333,
+    "annotated": 82,
+    "original": 57,
+    "enhanced": 59,
+    "added": 2,
+    "matched": 2,
+    "verified_continuity": 2
+  }
+}

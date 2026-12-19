@@ -11,6 +11,7 @@ function playbackTracks(frames, cadence, cache=byteTrack(frames,cadence)){
    const q=b.boxes.find(x=>x.trackId===p.trackId)
    if(!q)return u<.5?[p]:[]
    const box={...p}
+   if(p.estimated||u>0&&q.estimated){box.estimated=true;box.weak=true}
    for(const key of ['x','y','x2','y2'])box[key]+=u*(q[key]-p[key])
    return [box]
   })

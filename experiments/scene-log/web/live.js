@@ -23,6 +23,21 @@ $('rawAnalysis').onclick=()=>{
 }
 let scanWindowCount=0,boxTime=-1,gpuEvents=[],scanEvents=[],gpuTracks=null,videoGeneration=0
 let worker,ready=false,busy=false,epoch=0,last=-1,previous,boxes=[],zone=null,drawing=false,anchor=null
+let displayTracks=null
+$('bridgeGaps').onchange=()=>{
+ displayTracks=null
+ if($('bridgeGaps').checked&&importedReport?.tracks?.length){
+  const step=reportCadence(importedReport)
+  displayTracks=playbackTracks([],step,continuousTracks(importTracks(importedReport,v.duration),step))
+  if(!visible)$('show').click()
+ }
+ paint()
+}
+function resetDisplayTracks(enabled=false){
+ displayTracks=null
+ $('bridgeGaps').checked=false
+ $('gapOption').hidden=!enabled
+}
 let studio=null
 let currentURL,visible=false,samples=new Map(),events=[],ticks=[],paints=[],pending=null,dirty=true
 const decisions=new Map()
@@ -147,7 +162,7 @@ function paint(){
   const el=rect(b,'box'),label=document.createElement('span')
   el.style.setProperty('--c',b.label==='person'?'#c1f871':'#79ddff')
   if(b.weak)el.style.borderStyle='dashed'
-  label.textContent=(b.label==='person'&&Number.isInteger(b.trackId)?'P'+String(b.trackId).padStart(2,'0'):b.label)+(b.weak?' · weak ':' ')+Math.round(b.score*100)+'%'
+  label.textContent=b.estimated?'P'+String(b.trackId).padStart(2,'0')+' · estimated':(b.label==='person'&&Number.isInteger(b.trackId)?'P'+String(b.trackId).padStart(2,'0'):b.label)+(b.weak?' · weak ':' ')+Math.round(b.score*100)+'%'
   if(b.x>.7)label.style.cssText='right:0;left:auto'
   if(b.y*layer.clientHeight<18)label.style.top='0'
   el.append(label)
@@ -290,7 +305,7 @@ function invalidate(){
  epoch++;last=-1;previous=null;boxes=[];ticks=[];paints=[];paint();say('tags','')
 }
 function reset(){
- videoGeneration++;if(typeof clearEnsemble==='function')clearEnsemble();importedReport=null;gpuTracks=null;gpuEvents=[];scanEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
+ videoGeneration++;resetDisplayTracks();if(typeof reviewDesk!=="undefined")reviewDesk.clear();if(typeof clearEnsemble==='function')clearEnsemble();importedReport=null;gpuTracks=null;gpuEvents=[];scanEvents=[];$('pairFile').value='';say('pairNote','');stopLookup();promptRows=[];say('promptNote','');studio?.reset()
  arms=!currentURL&&typeof sampleArms!=='undefined'?sampleArms:[];$('armFile').value='';say('armNote','')
  stopInspect();decisions.clear();say('missState','');focus=null;$('inspect').hidden=true
  stopReel()
@@ -363,7 +378,9 @@ function applyPairs(parsed,sha){
   const gestures=gestureEvents(parsed,v.duration)
   const step=reportCadence(parsed)
   gpuTracks=linked.length?playbackTracks([],step,linked):null
+  resetDisplayTracks(linked.length>0&&step<=.25)
   importedReport=parsed
+  reviewDesk.load(parsed)
   gpuEvents=[...matches,...changes,...gestures].sort((a,b)=>a.t-b.t)
   paint()
   const unclear=matches.filter(e=>e.conflict||e.votes<2).length
@@ -398,7 +415,7 @@ $('save').onclick=async()=>{
  if(file!==localFile)return status('Video changed. Export again.')
  report()
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({video_sha256,engineName,backend,tracker:$('tracker').value,promptRows,clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),duration:v.duration,armCandidates:arms,poseFrames:MotionTCN.regularize([...samples.values()].sort((a,b)=>a.t-b.t)).map(f=>({t:f.t,cut:f.cut,boxes:f.boxes.filter(b=>b.label==='person')})),sampled:samples.size,reviews:reviewExamples(),events},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({video_sha256,engineName,backend,tracker:$('tracker').value,promptRows,clip:$('name').textContent,zone,seconds:Number($('threshold').value),kind:$('kind').value,summary:$('brief').textContent,findings:currentBrief(),duration:v.duration,armCandidates:arms,poseFrames:MotionTCN.regularize([...samples.values()].sort((a,b)=>a.t-b.t)).map(f=>({t:f.t,cut:f.cut,boxes:f.boxes.filter(b=>b.label==='person')})),sampled:samples.size,reviews:reviewExamples(),regressions:reviewDesk.examples(),events},null,2)],{type:'application/json'}))
  a.download='scene-activity.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 v.onloadedmetadata=()=>{dirty=true;layout();$('seek').max=v.duration;v.playbackRate=Number($('speed').value)}

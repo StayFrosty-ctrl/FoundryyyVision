@@ -53,7 +53,12 @@ function showPairs(rows){
   }
   table.append(line)
  }
- add(['Time','Qwen','VideoMAE','V-JEPA 2','Joint','Greeting'])
+ function prediction(r){
+  const allowed=['handshake','hug','kick','point','punch','push','high five','kiss']
+  if(!r||r.verified!==false)return 'n/a'
+  return r.review===true&&allowed.includes(r.label)?r.label:'—'
+ }
+ add(['Time','Qwen','VideoMAE','V-JEPA 2','Joint','Multi-view','Neural','Greeting'])
  for(const r of rows.slice(0,100)){
   if(![r.t,r.x,r.y,r.scale].every(Number.isFinite)||r.t<0||r.t>v.duration||r.x<0||r.x>1||
      r.y<0||r.y>1||r.scale<=0||r.scale>1||typeof r.answer!=='string'||r.answer.length>32)continue
@@ -62,7 +67,7 @@ function showPairs(rows){
    return s==='abstain'?'—':s||'n/a'
   })
   const votes=r.checks||r.secondary
-  add([r.t.toFixed(1)+'s',r.answer,...probes,Array.isArray(votes)?votes.filter(x=>x==='A').length+'/3':'n/a'],r)
+  add([r.t.toFixed(1)+'s',r.answer,...probes,prediction(r.interaction),prediction(r.neural),Array.isArray(votes)?votes.filter(x=>x==='A').length+'/3':'n/a'],r)
  }
  if(rows.length>100)say('probeCount','Compare pair models · first 100 of '+rows.length)
 }
@@ -127,7 +132,7 @@ async function scoreSample(){
    try{
     if(!data)throw Error()
     if(importedReport)delete data.pairs
-    applyScan(data,sha,'Live classifiers · saved GPU features and pair results')
+    applyScan(data,sha,data.pairs?.interaction_status==='comparison unavailable'?'Extra classifiers unavailable · base scan only':'Live classifiers · saved GPU features and pair results')
    }catch{unavailable()}
   }
   task.postMessage(sha)

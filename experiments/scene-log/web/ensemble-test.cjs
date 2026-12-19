@@ -29,6 +29,24 @@ if(process.argv[2]){
  assert.equal(manifest.video_sha256,sha)
  assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),manifest.sha256)
  const fresh=inferPack(manifest,new Float32Array(buf.buffer,buf.byteOffset,buf.length/4))
+ if(manifest.comparison){
+  const file=read('interaction.bin')
+  assert.equal(crypto.createHash('sha256').update(file).digest('hex'),manifest.comparison.sha)
+  const compare=require('./ensemble-worker').compareActions
+  assert.throws(()=>compare(fresh,new Float32Array(42)))
+  compare(fresh,new Float32Array(file.buffer,file.byteOffset,file.length/4))
+  const expected=JSON.parse(fs.readFileSync(__dirname+'/../benchmark/results/interaction/neural.json')).sample
+  let delta=0
+  for(const [i,row] of fresh.pairs.candidates.entries()){
+   const logits=expected[i],sorted=logits.slice().sort((a,b)=>b-a)
+   assert.equal(row.neural.label,manifest.comparison.labels[logits.indexOf(sorted[0])])
+   assert.equal(row.neural.verified,false)
+   assert.equal(row.interaction.verified,false)
+   delta=Math.max(delta,Math.abs(row.neural.margin-(sorted[0]-sorted[1])))
+  }
+  assert.ok(delta<.0001)
+  console.log('Neural margin parity across 21 windows',delta)
+ }
  assert.deepEqual(fresh.alerts,gpu.alerts)
  assert.equal(fresh.windows,40)
  const diffs=fresh.probabilities.flat().map((x,i)=>Math.abs(x-gpu.probabilities.flat()[i]))

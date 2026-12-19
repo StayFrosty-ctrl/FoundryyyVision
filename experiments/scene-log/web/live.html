@@ -28,14 +28,27 @@
 <div id=moments></div>
 <div id=askBox><form id=ask style="display:flex;gap:6px;margin-top:16px"><input id=question placeholder="Ask about this video…" style="width:100%;min-width:0;" aria-label="Ask about the video"><button class=cta>Ask</button></form>
 <p id=answer role=status></p><button id=queryJump hidden>Show evidence →</button></div></section></div>
+<section id=reviewDesk class=brief hidden>
+<div class=between><h2>Review queue <small id=reviewTotal></small></h2>
+<div class=wrap><button id=reviewExport>Export reviews</button><button id=reviewPrev aria-label="Previous review">←</button><button id=reviewNext aria-label="Next review">→</button></div></div>
+<div class=reviewGrid><div id=reviewTiles></div>
+<div><b id=reviewHeading></b><p id=reviewReason></p><div class=wrap>
+<button id=reviewPlay>Jump to moment</button><select id=reviewChoice aria-label="Review result">
+<option value="">Unreviewed</option><option value="uncertain">Still unclear</option>
+<option value="dismiss">Dismiss</option><option value="handshake">Handshake</option>
+<option value="gesture">Gesture</option><option value="encounter">Encounter</option>
+<option value="push">Push</option><option value="hug">Hug</option><option value="other">Other action</option>
+<option value="object">Object change</option><option value="return">Direction change</option></select>
+</div><small id=reviewStatus></small></div></div></section>
 <section class="brief inference">
 <div class=between><h2>Action scan</h2><span id=modelSource>Waiting for video</span></div>
 <p id=modelState role=status></p>
 <input id=scanSeek type=range min=0 max=1 value=0 step=1 aria-label="Inspect action score at half-second intervals" hidden>
 <div class=between><span id=windowScore></span><button id=saveScan hidden>Export scan</button></div>
 <small id=trackHealth></small>
+<label id=gapOption hidden><input type=checkbox id=bridgeGaps> Estimate short gaps in track overlays · display only</label>
 <details id=pairComparison hidden><summary id=probeCount>Compare pair models</summary>
-<p>Choose a window to inspect the pair. Each row covers several seconds, so multiple windows may show the same event. A dash means the classifier abstained. The last column counts alternate Qwen views favoring a handshake.</p>
+<p>Choose a window to inspect the pair. Each row covers several seconds. The multi-view and neural probes run in comparison mode and cannot override an alert. A dash means the classifier abstained. The last column counts alternate Qwen views favoring a handshake.</p>
 <div id=pairTable></div></details>
 <details><summary>Run on a connected GPU</summary>
 <p>Requires a running private GPU bridge on this device or an SSH tunnel to port 8765. Sending transfers the entire video to that worker for analysis. Use a constant frame rate, up to 512 MB. The worker deletes its temporary copy after processing.</p>
@@ -105,4 +118,4 @@
 <div class="info wrap"><button id=save>Export JSON</button><button id=reset>Reset log</button></div><div id=chapters></div></details>
 </div></details>
 <footer><a href="lab.html">Training results</a> · <a href="architecture.html">Architecture review ↗</a> · <a href="archive.html">Open scene explorer ↗</a><div id=pipeline class=dim style="margin-top:16px">Local video processing · Detection scores can be wrong. Slow playback to sample more frames. Large image differences may come from camera movement or lighting. No audio analysis or identity matching. Sample footage from OpenCV vtest.avi.</div>
-</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="pair-report.js"></script><script src="sample-review.js"></script><script src="sample-motion.js"></script><script src="playback.js"></script><script src="context.js"></script><script src="audit.js"></script><script src="temporal-report.js"></script><script src="live.js"></script><script src="similar.js"></script><script src="studio.js"></script><script src="ensemble.js"></script></html>
+</footer></main><script type="text/javascript" src="sha256.js"></script><script src="details.js"></script><script src="sample-items.js"></script><script src="sample-frames.js"></script><script src="chapters.js"></script><script src="layers.js"></script><script src="motion-weights.js"></script><script src="recovery.js"></script><script src="sample-arms.js"></script><script src="association.js"></script><script src="temporal.js"></script><script src="summary.js"></script><script src="activity.js"></script><script src="pose-rank.js"></script><script src="byte.js"></script><script src="evidence.js"></script><script src="engine-ui.js"></script><script src="pair-report.js"></script><script src="sample-review.js"></script><script src="sample-motion.js"></script><script src="continuity.js"></script><script src="playback.js"></script><script src="context.js"></script><script src="audit.js"></script><script src="temporal-report.js"></script><script src="supervisor.js"></script><script src="live.js"></script><script src="similar.js"></script><script src="studio.js"></script><script src="review-desk.js"></script><script src="ensemble.js"></script></html>

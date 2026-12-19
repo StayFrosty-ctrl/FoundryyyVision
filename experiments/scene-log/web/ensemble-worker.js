@@ -76,14 +76,63 @@ function inferPack(meta,raw){
  report.alerts=peaks(report)
  return report
 }
-if(typeof module!=='undefined')module.exports={inferPack,peaks}
+
+// Both new models are comparison-only. Their inputs are three independent
+// VideoMAE means for the same proposal. No Qwen response enters this function.
+function compareActions(report,raw){
+ const {pairs,comparison:m}=report
+ if(m.labels.length!==9||m.motion.length!==pairs.candidates.length||
+  raw.length!==2304+2304*9+9+2*(64*2304+64+9*64+9)+2304*m.motion.length)throw Error('Invalid pair pack')
+ let at=0
+ function take(n){at+=n;return raw.subarray(at-n,at)}
+ function layer(n,d){
+  const weights=take(n*d),bias=take(n)
+  return x=>{
+   const out=Float64Array.from(bias)
+   for(let i=0;i<n;i++)for(let j=0;j<d;j++)out[i]+=weights[i*d+j]*x[j]
+   return out
+  }
+ }
+ const center=take(2304),linear=layer(9,2304)
+ const nets=[0,1].map(()=>[layer(64,2304),layer(9,64)])
+ function decide(scores,threshold,motion){
+  const order=Array.from(scores.keys()).sort((a,b)=>scores[b]-scores[a])
+  const best=order[0],margin=scores[best]-scores[order[1]]
+  return {label:motion?m.labels[best]:'unknown',motion,threshold,margin,verified:false,
+   review:motion&&best!==8&&margin>=threshold}
+ }
+ pairs.candidates.forEach((r,index)=>{
+  const x=Float64Array.from(take(2304),(v,j)=>v-center[j])
+  for(let i=0;i<2304;i+=768){
+   const norm=Math.sqrt(3)*Math.max(1e-6,Math.hypot(...x.subarray(i,i+768)))
+   for(let j=i;j<i+768;j++)x[j]/=norm
+  }
+  r.interaction=decide(linear(x),m.ridge,m.motion[index])
+  const output=new Float64Array(9)
+  for(const [hidden,out] of nets){
+   const scores=out(hidden(x.map(t=>t*12)).map(gelu))
+   for(let i=0;i<9;i++)output[i]+=scores[i]/2
+  }
+  r.neural=decide(output,m.cut,m.motion[index])
+ })
+ pairs.interaction_status='comparison only'
+}
+async function verifiedPack(file,digest){
+ const raw=await (await fetch('ensemble/'+file)).arrayBuffer()
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
+ if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==digest)throw Error('Invalid pack')
+ return new Float32Array(raw)
+}
+if(typeof module!=='undefined')module.exports={inferPack,peaks,compareActions}
 else self.onmessage=async({data:sha})=>{
  try{
   const meta=await (await fetch('ensemble/sample.json')).json()
   if(meta.video_sha256!==sha)throw Error('Different video')
-  const raw=await (await fetch('ensemble/sample.bin')).arrayBuffer()
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
-  if(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')!==meta.sha256)throw Error('Invalid pack')
-  self.postMessage(inferPack(meta,new Float32Array(raw)))
+  const report=inferPack(meta,await verifiedPack('sample.bin',meta.sha256))
+  if(meta.comparison){
+   try{compareActions(report,await verifiedPack('interaction.bin',meta.comparison.sha))}
+   catch{report.pairs.interaction_status='comparison unavailable'}
+  }
+  self.postMessage(report)
  }catch{self.postMessage(null)}
 }

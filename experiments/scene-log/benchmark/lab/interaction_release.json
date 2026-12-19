@@ -1,0 +1,8 @@
+{
+  "mode": "comparison only",
+  "weights": {
+    "neural": "af881085552ff7dad424ac53bde7c671ab27ebe5b360008e207cf93834e4567f",
+    "multiview": "772b0c2f6b513c8f1319bc8e41d9aabede6c996726cb658678a5ff7bcd2d39fb"
+  },
+  "cut": 1.111662006378174
+}

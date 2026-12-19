@@ -90,7 +90,12 @@ def handler(origin, token, analyze):
     return Upload
 
 
-def scanner(folder, full=False, capture=None):
+def scanner(folder, full=False, capture=None, holders=False):
+    extra = []
+    if holders:
+        if not full or not (folder/"holding-head.npz").is_file() or not (folder/"dinov2").is_dir():
+            raise ValueError("Holder review requires --full, holding-head.npz and dinov2/")
+        extra = ["--holder-head", str(folder/"holding-head.npz"), "--dinov2", str(folder/"dinov2")]
     loaded = load_models(folder, capture)
 
     def analyze(path):
@@ -101,11 +106,13 @@ def scanner(folder, full=False, capture=None):
                 sys.executable, str(Path(__file__).resolve().parents[1] / "pair_review.py"),
                 str(path), str(report), "--dense", "--deep-review", "--batch-size", "4",
                 "--pose", str(folder / "m.onnx"), "--yolo", str(folder / "yolo.onnx"),
-                "--qwen", str(folder / "qwen"),
+                "--qwen", str(folder / "qwen"), *extra,
             ], check=True, timeout=1800)
             from pair_heads import annotate
             result["pairs"] = json.loads(report.read_text())
             annotate(path, result["pairs"], folder, loaded[2])
+            from interaction_score import attach
+            attach(path, result["pairs"], loaded[2]["kin"], folder)
         return result
 
     return analyze
@@ -116,11 +123,12 @@ if __name__ == "__main__":
     parser.add_argument("weights", type=Path)
     parser.add_argument("origin")
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--holders", action="store_true")
     args = parser.parse_args()
     u = urlparse(args.origin)
     if not u.hostname or u.scheme != "https" or args.origin != "https://" + u.netloc:
         parser.error("Use the exact HTTPS dashboard origin without a trailing slash")
     key = secrets.token_urlsafe(32)
-    with HTTPServer(("127.0.0.1", 8765), handler(args.origin, key, scanner(args.weights, args.full))) as server:
+    with HTTPServer(("127.0.0.1", 8765), handler(args.origin, key, scanner(args.weights, args.full, holders=args.holders))) as server:
         print("Temporary dashboard key:", key, flush=True)
         server.serve_forever()
